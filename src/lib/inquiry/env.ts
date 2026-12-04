@@ -2,6 +2,8 @@
 // 秘密値（TURNSTILE_SECRET_KEY / INQUIRY_HASH_SALT）は wrangler secret で設定し、
 // ここでは「設定済みかどうか」以外をクライアントへ渡さない。
 
+import { SITE } from "../../utils/site-info";
+
 export interface InquiryEnv {
 	DB?: D1Database;
 	INQUIRY_MAIL?: { send(message: unknown): Promise<unknown> };
@@ -65,7 +67,7 @@ export function readInquiryConfig(env: InquiryEnv, isDev: boolean): InquiryConfi
 		formReady: !!env.DB && turnstileReady && (notifyReady || !requireNotify),
 		to,
 		from,
-		fromName: (env.INQUIRY_FROM_NAME ?? "").trim() || "薬局MEOの教室 受付フォーム",
+		fromName: (env.INQUIRY_FROM_NAME ?? "").trim() || `${SITE.name} 受付フォーム`,
 		hosts,
 		limits: {
 			perIpHour: intOr(env.INQUIRY_LIMIT_PER_IP_HOUR, 5),

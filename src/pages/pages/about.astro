@@ -1,16 +1,16 @@
 ---
 import Base from "../../layouts/Base.astro";
 import "../../styles/prose.css";
-import { CONTACT_EMAIL, OPERATOR } from "../../utils/site-info";
+import { CONTACT_EMAIL, OPERATOR, SITE } from "../../utils/site-info";
 ---
 
-<Base title="運営者情報・編集方針" description="薬局MEOの教室の運営者、対象読者、記事の作り方と確認方法、情報の扱いについて説明します。">
+<Base title="運営者情報・編集方針" description={`${SITE.name}の運営者、対象読者、記事の作り方と確認方法、情報の扱いについて説明します。`}>
   <article class="band section">
     <div class="frame editorial-page">
       <header class="editorial-page__header">
         <p class="eyebrow">運営者情報・編集方針</p>
         <h1>分かりやすさと、<br />確かめられること。</h1>
-        <p>「薬局MEOの教室」は、薬局の経営者や担当者が、Googleマップを通じた情報発信と集客の基本を学ぶためのサイトです。難しい言葉をできるだけ使わず、会話や具体例を交えて説明します。記事では、確認できた事実と、運営者による考え方・提案を区別します。</p>
+        <p>「{SITE.name}」は、薬局の経営者や担当者が、Googleマップを通じた情報発信と集客の基本を学ぶためのサイトです。難しい言葉をできるだけ使わず、会話や具体例を交えて説明します。記事では、確認できた事実と、運営者による考え方・提案を区別します。</p>
       </header>
       <div class="prose">
         <h2>運営者</h2>

@@ -1,0 +1,114 @@
+{
+ "aoba-explain.webp": {
+  "width": 116,
+  "height": 116,
+  "alpha": true,
+  "bytes": 6916,
+  "sha256": "09a05220768c75667b51b27bea83e477bb2805e0d9d9a2dd3e728a757a2264d5"
+ },
+ "aoba-full.webp": {
+  "width": 130,
+  "height": 379,
+  "alpha": false,
+  "bytes": 11206,
+  "sha256": "5853c09808840c57823db50e4503b34fededa686f4328882dcfa5c27a533e109"
+ },
+ "aoba-neutral.webp": {
+  "width": 148,
+  "height": 148,
+  "alpha": true,
+  "bytes": 9706,
+  "sha256": "a402671b8b25035a5c3fa2525e2dd8136c503aba6cfe69689c000594af8ab4c8"
+ },
+ "aoba-serious.webp": {
+  "width": 116,
+  "height": 116,
+  "alpha": true,
+  "bytes": 7028,
+  "sha256": "2916352b152fa63a8f6a756c44cc8461d33aadc537890290e76f6777f2eae149"
+ },
+ "aoba-smile.webp": {
+  "width": 116,
+  "height": 116,
+  "alpha": true,
+  "bytes": 6872,
+  "sha256": "441b8197a3e77389192989d817ab784cdfbb8623c2edcebf9584b9ec11e6efcd"
+ },
+ "director-agree.webp": {
+  "width": 112,
+  "height": 112,
+  "alpha": true,
+  "bytes": 6400,
+  "sha256": "bfca1874087f70bc07cc12bde0b34f8f9f980266307994c5e54fe9cba1967ca7"
+ },
+ "director-aha.webp": {
+  "width": 112,
+  "height": 112,
+  "alpha": true,
+  "bytes": 6548,
+  "sha256": "2b576f992b9cbdee7a59f28923170aeb21282689862d66d93fe9e45964924493"
+ },
+ "director-full.webp": {
+  "width": 136,
+  "height": 379,
+  "alpha": false,
+  "bytes": 12838,
+  "sha256": "774ff2ee990a7cf01d3df5149bf585dec87d119edc7685998989daaa00baa27a"
+ },
+ "director-neutral.webp": {
+  "width": 148,
+  "height": 148,
+  "alpha": true,
+  "bytes": 9606,
+  "sha256": "df554a78ad255e7146d53eb09f93471c47fd39609f8eae2ea2087e2ebdbbbb64"
+ },
+ "director-question.webp": {
+  "width": 112,
+  "height": 112,
+  "alpha": true,
+  "bytes": 6878,
+  "sha256": "e77bcc77bf8cac135b2b0b2a8ebb8f0997004913c413ccd0d50010ada6888e3f"
+ },
+ "director-serious.webp": {
+  "width": 112,
+  "height": 112,
+  "alpha": true,
+  "bytes": 6644,
+  "sha256": "f6bc09f2602edb10a6a172aad6d7c33dbadf1d693eeecb7811426621b66e53cd"
+ },
+ "director-troubled.webp": {
+  "width": 112,
+  "height": 112,
+  "alpha": true,
+  "bytes": 7126,
+  "sha256": "315d42729f4dba7b045645b69c1d863f2af392375803e2866d6d3b12aac13333"
+ },
+ "kv.webp": {
+  "width": 506,
+  "height": 318,
+  "alpha": false,
+  "bytes": 44792,
+  "sha256": "9b2a53c0a68a5572945fbd93143f4696e92f030928a9b707c01286a51dad37ee"
+ },
+ "scene-1.webp": {
+  "width": 231,
+  "height": 181,
+  "alpha": false,
+  "bytes": 14762,
+  "sha256": "61ef3f350c0581295b219a57bdfea5cb918165bf2c0d11c4a5482f9655dc9e31"
+ },
+ "scene-2.webp": {
+  "width": 222,
+  "height": 181,
+  "alpha": false,
+  "bytes": 16286,
+  "sha256": "c6657623526014935faa359a29a9e369c87872ba40a53deca65dfa910ef0b007"
+ },
+ "scene-3.webp": {
+  "width": 241,
+  "height": 181,
+  "alpha": false,
+  "bytes": 16548,
+  "sha256": "8411f16db6e0ae1268d868965b7d160bd67b9126e9bb9be4e31bdec23d870af2"
+ }
+}

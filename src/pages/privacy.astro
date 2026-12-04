@@ -1,16 +1,16 @@
 ---
 import Base from "../layouts/Base.astro";
 import "../styles/prose.css";
-import { CONTACT_EMAIL, OPERATOR, PRIVACY_POLICY } from "../utils/site-info";
+import { CONTACT_EMAIL, OPERATOR, PRIVACY_POLICY, SITE } from "../utils/site-info";
 ---
 
-<Base title="プライバシーポリシー" description="薬局MEOの教室が、質問・相談フォームやメール、アクセス解析で取り扱う情報について説明します。">
+<Base title="プライバシーポリシー" description={`${SITE.name}が、質問・相談フォームやメール、アクセス解析で取り扱う情報について説明します。`}>
 	<article class="band section">
 		<div class="frame policy-page">
 			<header class="policy-page__header">
 				<p class="eyebrow">個人情報の取り扱い</p>
 				<h1>プライバシーポリシー</h1>
-				<p>「薬局MEOの教室」は、質問・相談フォームやメールを通じてお預かりする個人情報と、アクセス解析で取り扱う情報を、次の方針に沿って取り扱います。</p>
+				<p>「{SITE.name}」は、質問・相談フォームやメールを通じてお預かりする個人情報と、アクセス解析で取り扱う情報を、次の方針に沿って取り扱います。</p>
 			</header>
 
 			<div class="prose">

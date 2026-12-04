@@ -1,6 +1,8 @@
 // 質問・相談フォームとGA4計測で共有する固定値。
 // クライアントとサーバーの両方から読み込むため、秘密情報は置かない。
 
+import { SITE } from "../utils/site-info";
+
 export const INQUIRY_TYPES = ["question", "consultation"] as const;
 export type InquiryType = (typeof INQUIRY_TYPES)[number];
 
@@ -11,8 +13,8 @@ export const INQUIRY_TYPE_LABEL: Record<InquiryType, string> = {
 
 /** 通知メールの件名（固定形式） */
 export const INQUIRY_SUBJECT: Record<InquiryType, string> = {
-	question: "薬局MEOの教室｜記事への質問",
-	consultation: "薬局MEOの教室｜自局の相談",
+	question: `【${SITE.name}】記事へのご質問`,
+	consultation: `【${SITE.name}】MEOのご相談`,
 };
 
 /** 入口（設置位置）。GA4のplacementと受付記録で共通。 */

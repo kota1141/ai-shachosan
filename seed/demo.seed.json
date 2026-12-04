@@ -3,12 +3,12 @@
   "version": "1",
   "defaultLocale": "ja",
   "meta": {
-    "name": "薬局MEOのやさしい教室",
+    "name": "薬局MEOの教科書",
     "description": "薬局向けMEOを学び、実践するブログの初稿",
     "author": "編集部（初稿）"
   },
   "settings": {
-    "title": "薬局MEOのやさしい教室｜ローカル確認用",
+    "title": "薬局MEOの教科書｜ローカル確認用",
     "tagline": "Googleマップで見つけてもらう仕組みから、自分でできること、代行・保守の選び方まで。薬局の現場に合わせて、会話と事例で解説します。",
     "timezone": "Asia/Tokyo"
   },

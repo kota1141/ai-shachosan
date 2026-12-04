@@ -1,3 +1,5 @@
+import { SITE } from "./site-info";
+
 /** Resolved media reference from getSiteSettings() */
 export interface MediaReference {
 	mediaId: string;
@@ -12,7 +14,8 @@ export interface BlogSiteIdentitySettings {
 	favicon?: MediaReference;
 }
 
-const DEFAULT_SITE_TITLE = "My Blog";
+// Fallback only; the live title comes from the CMS site settings.
+const DEFAULT_SITE_TITLE: string = SITE.name;
 const DEFAULT_SITE_TAGLINE = "Thoughts, stories, and ideas.";
 
 export function resolveBlogSiteIdentity(settings?: BlogSiteIdentitySettings) {

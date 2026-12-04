@@ -60,12 +60,13 @@ const gridPostsWithTags = gridPosts.map((post) => ({
 		label: t.label,
 	})),
 }));
+import { SITE } from "../utils/site-info";
 ---
 
 <Base title={siteTitle} description={siteTagline}>
 	<header class="band intro">
 		<div class="frame home-intro">
-			<p class="eyebrow">薬局の経営者・担当者のためのMEO入門</p>
+			<p class="eyebrow">{SITE.subCopy}</p>
 			<h1 class="intro__title home-intro__title">薬局のMEOを、<br />やさしく学ぶ。</h1>
 			{siteTagline && <p class="intro__lead home-intro__lead">{siteTagline}</p>}
 			<p class="home-intro__actions">

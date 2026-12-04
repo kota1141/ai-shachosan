@@ -1,69 +1,164 @@
 ---
 import Base from "../layouts/Base.astro";
 import SpeechBubble from "../components/blocks/SpeechBubble.astro";
-import { characterContent, getCharacterPortrait } from "../utils/characters";
+import {
+  characterArt,
+  characterContent,
+  getCharacterFigure,
+  getCharacterPortrait,
+} from "../utils/characters";
 
-const { page, characters, origin_story, relationship, conversation, learning_paths } = characterContent;
+const { page, characters, comparison, relationship, conversation, learning_paths } = characterContent;
+const director = characters.find((c) => c.id === "director")!;
+const aoba = characters.find((c) => c.id === "aoba")!;
 ---
 
 <Base title={page.title} description={page.description}>
+  <!-- 1. メインコピーと二人のキービジュアル -->
   <header class="band section">
-    <div class="frame characters-reading">
-      <p class="eyebrow">{page.eyebrow}</p>
-      <h1 class="characters-title">{page.title}</h1>
-      <p class="characters-lead">{page.intro}</p>
-      <aside class="characters-notice" aria-label="登場人物について">
+    <div class="frame ch-hero">
+      <div class="ch-hero__text">
+        <p class="eyebrow">{page.eyebrow}</p>
+        <h1 class="ch-hero__title">{page.heading}</h1>
+        <p class="ch-hero__lead">{page.lead}</p>
+        {page.intro.map((line) => <p class="ch-hero__intro">{line}</p>)}
+      </div>
+      <figure class="ch-hero__visual">
+        <img
+          src={characterArt.keyVisual.src}
+          width={characterArt.keyVisual.width}
+          height={characterArt.keyVisual.height}
+          alt={page.key_visual_alt}
+          decoding="async"
+          fetchpriority="high"
+        />
+      </figure>
+      <aside class="ch-notice" aria-label="登場人物について">
         <p>{page.fiction_notice}</p>
       </aside>
     </div>
   </header>
 
-  <section class="band section" aria-label="ふたりのプロフィール">
-    <div class="frame characters-profiles">
+  <!-- 2–3. プロフィール（PCは左右に並べる） -->
+  <section class="band section" aria-label="二人のプロフィール">
+    <div class="frame ch-profiles">
       {characters.map((character) => (
-        <article class="character-profile" id={character.id} aria-labelledby={`${character.id}-name`}>
-          <header class="character-profile__header">
+        <article
+          class:list={["ch-profile", `ch-profile--${character.id}`]}
+          id={character.id}
+          aria-labelledby={`${character.id}-name`}
+        >
+          <div class="ch-profile__figure">
             <img
-              class="character-profile__portrait"
-              src={getCharacterPortrait(character.id, "neutral", "large")}
+              src={getCharacterFigure(character.id)}
+              width={characterArt.figureSize[character.id][0]}
+              height={characterArt.figureSize[character.id][1]}
               alt={character.visual.alt_text}
-              width="256"
-              height="256"
               loading="lazy"
               decoding="async"
             />
-            <div class="character-profile__identity">
-              <p class="character-profile__role">{character.role}</p>
-              <h2 id={`${character.id}-name`}>{character.display_name}</h2>
-              {character.reading && <p class="character-profile__reading">{character.reading}</p>}
-              <p class="character-profile__age">{character.age_setting}の設定</p>
+          </div>
+          <div class="ch-profile__body">
+            <header class="ch-profile__header">
+              <img
+                class="ch-profile__icon"
+                src={getCharacterPortrait(character.id, "neutral")}
+                alt=""
+                width="148"
+                height="148"
+                loading="lazy"
+                decoding="async"
+              />
+              <div>
+                <h2 id={`${character.id}-name`} class="ch-profile__name">
+                  {character.display_name}
+                  <span class="ch-profile__label"><span aria-hidden="true">｜</span>{character.title_label}</span>
+                </h2>
+                {character.reading && <p class="ch-profile__reading">{character.reading}</p>}
+              </div>
+            </header>
+            <dl class="ch-profile__facts">
+              <div><dt>年齢</dt><dd>{character.age_setting}（設定）</dd></div>
+              <div><dt>職業</dt><dd>{character.occupation}</dd></div>
+              <div><dt>性格</dt><dd>{character.personality}</dd></div>
+            </dl>
+            <p class="ch-profile__catch">{character.catchphrase}</p>
+            <div class="ch-profile__text">
+              {character.profile.map((line) => <p>{line}</p>)}
             </div>
-          </header>
-          <p class="character-profile__summary">{character.short_profile}</p>
-          <p>{character.long_profile}</p>
-          <h3>大切にしていること</h3>
-          <ul>{character.values.map((value) => <li>{value}</li>)}</ul>
-          <h3>よく口にする問い</h3>
-          <ul>{character.frequent_questions.map((question) => <li>{question}</li>)}</ul>
+            <h3>大切にしていること</h3>
+            <ul class="ch-profile__values">{character.values.map((value) => <li>{value}</li>)}</ul>
+            <h3>{character.phrases_label}</h3>
+            <ul class="ch-profile__phrases">{character.phrases.map((phrase) => <li>「{phrase}」</li>)}</ul>
+          </div>
         </article>
       ))}
     </div>
   </section>
 
-  <section class="band section" aria-labelledby="characters-origin">
-    <div class="frame characters-reading characters-story">
-      <p class="eyebrow">{origin_story.label}</p>
-      <h2 id="characters-origin">{origin_story.heading}</h2>
-      <p>{origin_story.text}</p>
-      <h2>{relationship.heading}</h2>
-      <p>{relationship.text}</p>
+  <!-- 4. 二人の特性・専門性の比較 -->
+  <section class="band section" aria-labelledby="ch-compare">
+    <div class="frame ch-reading">
+      <p class="eyebrow">{comparison.label}</p>
+      <h2 id="ch-compare" class="ch-section-title">{comparison.heading}</h2>
+      <table class="ch-compare">
+        <thead>
+          <tr>
+            <th scope="col"><span class="visually-hidden">観点</span></th>
+            <th scope="col">
+              <img src={getCharacterPortrait("director", "serious")} alt="" width="112" height="112" loading="lazy" />
+              <span>{director.display_name}</span>
+            </th>
+            <th scope="col">
+              <img src={getCharacterPortrait("aoba", "explain")} alt="" width="116" height="116" loading="lazy" />
+              <span>{aoba.display_name}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {comparison.rows.map((row) => (
+            <tr>
+              <th scope="row">{row.label}</th>
+              <td data-who={director.display_name}>{row.director}</td>
+              <td data-who={aoba.display_name}>{row.aoba}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   </section>
 
-  <section class="band section" aria-labelledby="characters-conversation">
-    <div class="frame characters-reading">
+  <!-- 5. 二人の関係性 -->
+  <section class="band section" aria-labelledby="ch-relationship">
+    <div class="frame">
+      <div class="ch-reading">
+        <p class="eyebrow">{relationship.label}</p>
+        <h2 id="ch-relationship" class="ch-section-title">{relationship.heading}</h2>
+        {relationship.paragraphs.map((text) => <p class="ch-paragraph">{text}</p>)}
+      </div>
+      <ol class="ch-scenes">
+        {relationship.scenes.map((scene, i) => (
+          <li class="ch-scene">
+            <img
+              src={characterArt.scene(scene.image)}
+              width={characterArt.sceneSize[scene.image][0]}
+              height={characterArt.sceneSize[scene.image][1]}
+              alt={scene.alt}
+              loading="lazy"
+              decoding="async"
+            />
+            <p><span class="ch-scene__num">{i + 1}</span>{scene.caption}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <!-- 6. 会話例 -->
+  <section class="band section" aria-labelledby="ch-conversation">
+    <div class="frame ch-reading">
       <p class="eyebrow">{conversation.label}</p>
-      <h2 id="characters-conversation">{conversation.heading}</h2>
+      <h2 id="ch-conversation" class="ch-section-title">{conversation.heading}</h2>
       {conversation.turns.map((turn) => (
         <SpeechBubble
           speaker={turn.speaker === "director" ? "question" : "answer"}
@@ -74,22 +169,23 @@ const { page, characters, origin_story, relationship, conversation, learning_pat
     </div>
   </section>
 
-  <section class="band section" aria-labelledby="characters-next">
+  <!-- 7. 関連記事への導線 -->
+  <section class="band section" aria-labelledby="ch-next">
     <div class="frame">
-      <div class="characters-reading characters-next-intro">
-        <h2 id="characters-next">いま気になることから、読んでみましょう。</h2>
-        <p>{page.closing}</p>
+      <div class="ch-reading ch-next-intro">
+        <h2 id="ch-next" class="ch-section-title">いま気になることから、読んでみましょう。</h2>
+        <p class="ch-paragraph">{page.closing}</p>
       </div>
-      <div class="characters-next">
+      <div class="ch-next">
         {learning_paths.map((path) => (
-          <article class="characters-next__item">
+          <article class="ch-next__item">
             <h3>{path.title}</h3>
             <p>{path.description}</p>
             <a href={path.href}>{path.label}<span aria-hidden="true"> →</span></a>
           </article>
         ))}
       </div>
-      <p class="characters-editorial">
+      <p class="ch-editorial">
         {page.editorial_note} <a href={page.editorial_link.href}>{page.editorial_link.label}</a>
       </p>
     </div>
@@ -97,40 +193,100 @@ const { page, characters, origin_story, relationship, conversation, learning_pat
 </Base>
 
 <style>
-  .characters-reading { max-width: min(100%, 48rem); margin-inline: auto; }
-  .characters-title { font-size: clamp(2rem, 1.5rem + 2vw, 3rem); line-height: 1.45; margin-block: .6rem 1.5rem; }
-  .characters-lead, .character-profile p, .characters-story p, .characters-next p { line-height: 1.95; }
-  .characters-notice { margin-top: 1.5rem; padding: 1rem 1.25rem; border: 1px solid var(--color-border); border-radius: .75rem; color: var(--color-muted); font-size: .875rem; line-height: 1.9; }
-  .characters-notice p { margin: 0; }
-  .characters-profiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; }
-  .character-profile { min-width: 0; padding: clamp(1.25rem, 1rem + 1vw, 2rem); border: 1px solid var(--color-border); border-radius: 1rem; scroll-margin-top: calc(var(--header-height, 5rem) + 1.5rem); }
-  .character-profile__header { display: grid; grid-template-columns: 7rem minmax(0, 1fr); align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
-  .character-profile__portrait { display: block; width: 7rem; height: 7rem; object-fit: contain; }
-  .character-profile__identity { min-width: 0; }
-  .character-profile__header h2 { margin: .35rem 0; font-size: 1.65rem; line-height: 1.45; }
-  .character-profile__header p { margin: 0; }
-  .character-profile__role { font-size: .8rem; }
-  .character-profile__reading, .character-profile__age { font-size: .8rem; color: var(--color-muted); }
-  .character-profile__summary { font-weight: 600; }
-  .character-profile h3 { font-size: 1rem; margin-block: 1.75rem .75rem; }
-  .character-profile ul { padding-left: 1.3em; margin: 0; line-height: 1.9; }
-  .character-profile li + li { margin-top: .35rem; }
-  .characters-story h2 { margin-block: .5rem 1rem; line-height: 1.6; }
-  .characters-story p + h2 { margin-top: 2.5rem; }
-  .characters-next-intro { margin-bottom: 2rem; }
-  .characters-next-intro h2, #characters-conversation { line-height: 1.6; }
-  .characters-next { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
-  .characters-next__item { min-width: 0; padding: 1.5rem; border: 1px solid var(--color-border); border-radius: .75rem; }
-  .characters-next__item h3 { margin: 0; font-size: 1.15rem; line-height: 1.65; }
-  .characters-next__item a { display: inline-block; font-weight: 600; text-underline-offset: .2em; }
-  .characters-editorial { margin-top: 2rem; font-size: .875rem; color: var(--color-muted); line-height: 1.9; }
-  @media (max-width: 800px) {
-    .characters-profiles, .characters-next { grid-template-columns: minmax(0, 1fr); }
-    .character-profile__header { grid-template-columns: 6rem minmax(0, 1fr); }
-    .character-profile__portrait { width: 6rem; height: 6rem; }
+  /* 画像はシートの背景色（オフホワイト）を持つので、同じ色の面に置いて境目を消す */
+  .ch-hero, .ch-profiles, .ch-scenes { --sheet-bg: #fbf8f3; }
+
+  .ch-reading { max-width: min(100%, 48rem); margin-inline: auto; }
+  .ch-section-title { font-size: clamp(1.45rem, 1.2rem + 1vw, 1.9rem); line-height: 1.55; margin-block: .5rem 1.25rem; }
+  .ch-paragraph { line-height: 1.95; margin: 0 0 .85rem; }
+
+  /* 1. Hero */
+  .ch-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 506px); grid-template-areas: "text visual" "notice notice"; gap: 1.5rem 3rem; align-items: center; }
+  .ch-hero__text { grid-area: text; min-width: 0; }
+  .ch-hero__visual { grid-area: visual; margin: 0; }
+  .ch-hero__visual img { display: block; width: 100%; height: auto; border-radius: 1rem; }
+  .ch-hero__title { font-size: clamp(2rem, 1.4rem + 2.4vw, 3rem); line-height: 1.35; letter-spacing: -0.01em; margin-block: .5rem 1rem; }
+  .ch-hero__lead { font-size: 1.15rem; font-weight: 700; color: var(--color-brand); margin: 0 0 1rem; line-height: 1.7; }
+  .ch-hero__intro { margin: .25rem 0; line-height: 1.9; }
+  .ch-notice { grid-area: notice; padding: 1rem 1.25rem; border: 1px solid var(--color-border); border-radius: .75rem; color: var(--color-muted); font-size: .875rem; line-height: 1.9; }
+  .ch-notice p { margin: 0; }
+
+  /* 2–3. Profiles */
+  .ch-profiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; }
+  .ch-profile { min-width: 0; display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 1.5rem; padding: clamp(1.25rem, 1rem + 1vw, 2rem); border: 1px solid var(--color-border); border-radius: 1rem; background: var(--color-surface); scroll-margin-top: calc(var(--header-height, 5rem) + 1.5rem); }
+  .ch-profile--aoba { border-color: color-mix(in srgb, var(--color-brand) 28%, var(--color-border)); }
+  .ch-profile__figure { align-self: start; position: sticky; top: calc(var(--header-height, 5rem) + 1rem); display: flex; justify-content: center; padding: .75rem .25rem; background: var(--sheet-bg); border-radius: .75rem; }
+  .ch-profile__figure img { display: block; width: auto; height: auto; max-width: 100%; max-height: 379px; }
+  .ch-profile__body { min-width: 0; }
+  .ch-profile__header { display: flex; align-items: center; gap: .85rem; margin-bottom: 1rem; }
+  .ch-profile__icon { flex: none; width: 4rem; height: 4rem; border-radius: 50%; }
+  .ch-profile__name { margin: 0; font-size: 1.55rem; line-height: 1.4; }
+  .ch-profile--aoba .ch-profile__name { color: var(--color-brand); }
+  .ch-profile__label { display: block; font-size: .85rem; font-weight: 400; color: var(--color-muted); }
+  .ch-profile__label span { display: none; }
+  .ch-profile__reading { margin: .1rem 0 0; font-size: .8rem; color: var(--color-muted); }
+  .ch-profile__facts { margin: 0 0 1.25rem; display: grid; gap: .35rem; font-size: .9rem; }
+  .ch-profile__facts div { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); gap: .5rem; }
+  .ch-profile__facts dt { font-weight: 700; color: var(--color-brand); }
+  .ch-profile__facts dd { margin: 0; }
+  .ch-profile__catch { margin: 0 0 1rem; padding: .85rem 1rem; border-left: 4px solid var(--color-brand); background: color-mix(in srgb, var(--color-brand) 6%, var(--color-surface)); border-radius: 0 .5rem .5rem 0; font-weight: 700; line-height: 1.8; }
+  .ch-profile__text p { margin: 0 0 .5rem; line-height: 1.9; }
+  .ch-profile h3 { font-size: 1rem; margin-block: 1.5rem .65rem; }
+  .ch-profile ul { padding-left: 1.3em; margin: 0; line-height: 1.85; }
+  .ch-profile li + li { margin-top: .3rem; }
+  .ch-profile__phrases { list-style: none; padding-left: 0 !important; display: grid; gap: .45rem; }
+  .ch-profile__phrases li { margin: 0 !important; padding: .55rem .85rem; border: 1px solid var(--color-border); border-radius: .75rem; background: var(--color-bg); font-size: .925rem; }
+
+  /* 4. Comparison */
+  .ch-compare { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid var(--color-border); border-radius: .75rem; overflow: hidden; background: var(--color-surface); }
+  .ch-compare th, .ch-compare td { padding: .9rem 1rem; text-align: left; vertical-align: top; line-height: 1.75; border-bottom: 1px solid var(--color-border); }
+  .ch-compare tr:last-child > * { border-bottom: 0; }
+  .ch-compare thead th { vertical-align: bottom; font-size: 1rem; }
+  .ch-compare thead img { display: block; width: 3.5rem; height: 3.5rem; border-radius: 50%; margin-bottom: .35rem; }
+  .ch-compare thead th:last-child { color: var(--color-brand); }
+  .ch-compare tbody th { width: 9rem; font-size: .875rem; color: var(--color-brand); white-space: nowrap; }
+  .ch-compare td:last-child { background: color-mix(in srgb, var(--color-brand) 5%, var(--color-surface)); }
+  .ch-compare thead th:last-child { background: color-mix(in srgb, var(--color-brand) 5%, var(--color-surface)); }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* 5. Relationship scenes */
+  .ch-scenes { list-style: none; padding: 0; margin: 2rem auto 0; max-width: 60rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+  .ch-scene { min-width: 0; }
+  .ch-scene img { display: block; width: 100%; max-width: 241px; height: auto; aspect-ratio: 4 / 3; object-fit: cover; margin-inline: auto; border-radius: .75rem; }
+  .ch-scene p { max-width: 241px; margin-inline: auto !important; }
+  .ch-scene p { margin: .65rem 0 0; font-size: .875rem; line-height: 1.8; color: var(--color-text-secondary, inherit); }
+  .ch-scene__num { display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; margin-right: .4rem; border-radius: 50%; background: var(--color-brand); color: var(--color-on-brand, #fff); font-size: .75rem; font-weight: 700; }
+
+  /* 7. Next */
+  .ch-next-intro { margin-bottom: 2rem; }
+  .ch-next { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; }
+  .ch-next__item { min-width: 0; padding: 1.5rem; border: 1px solid var(--color-border); border-radius: .75rem; }
+  .ch-next__item h3 { margin: 0; font-size: 1.1rem; line-height: 1.65; }
+  .ch-next__item p { line-height: 1.85; }
+  .ch-next__item a { display: inline-block; font-weight: 600; text-underline-offset: .2em; }
+  .ch-editorial { margin-top: 2rem; font-size: .875rem; color: var(--color-muted); line-height: 1.9; }
+
+  @media (max-width: 1100px) {
+    .ch-profiles { grid-template-columns: minmax(0, 1fr); }
+    .ch-next { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
-  @media (max-width: 380px) {
-    .character-profile__header { grid-template-columns: 4rem minmax(0, 1fr); gap: .75rem; }
-    .character-profile__portrait { width: 4rem; height: 4rem; }
+  @media (max-width: 800px) {
+    .ch-hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: "text" "visual" "notice"; }
+    .ch-profile { grid-template-columns: minmax(0, 1fr); }
+    .ch-profile__figure { position: static; }
+    .ch-profile__figure img { max-height: 300px; }
+    .ch-scenes { grid-template-columns: minmax(0, 1fr); max-width: 20rem; }
+    /* 比較表は縦積みに */
+    .ch-compare thead { display: none; }
+    .ch-compare, .ch-compare tbody, .ch-compare tr, .ch-compare th, .ch-compare td { display: block; width: auto; }
+    .ch-compare tr { border-bottom: 1px solid var(--color-border); }
+    .ch-compare tr:last-child { border-bottom: 0; }
+    .ch-compare tbody th { border-bottom: 0; padding-bottom: .25rem; }
+    .ch-compare td { border-bottom: 0; padding-block: .35rem; }
+    .ch-compare td::before { content: attr(data-who); display: block; font-size: .75rem; font-weight: 700; color: var(--color-muted); }
+    .ch-compare td:last-child { padding-bottom: .9rem; }
+  }
+  @media (max-width: 600px) {
+    .ch-next { grid-template-columns: minmax(0, 1fr); }
   }
 </style>

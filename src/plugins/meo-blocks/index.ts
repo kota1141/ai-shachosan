@@ -5,7 +5,7 @@ export function createPlugin() {
     admin: { portableTextBlocks: [
       { type: 'meo_speech', label: 'MEOの会話', icon: 'code', fields: [
         { type: 'select', action_id: 'speaker', label: '話し手', options: [{label:'薬局長｜MEOを勉強中（質問）',value:'question'},{label:'青葉まこと｜薬剤師マーケター（解説）',value:'answer'}] },
-        { type: 'select', action_id: 'expression', label: '表情（任意・人物に合わない場合は通常）', options: [{label:'通常',value:'neutral'},{label:'質問（薬局長）',value:'question'},{label:'納得（薬局長）',value:'agree'},{label:'解説（青葉）',value:'explain'},{label:'考える（青葉）',value:'think'}] },
+        { type: 'select', action_id: 'expression', label: '表情（任意・人物に合わない場合は通常）', options: [{label:'通常',value:'neutral'},{label:'真剣（両方）',value:'serious'},{label:'少し疑う（薬局長）',value:'question'},{label:'なるほど（薬局長）',value:'aha'},{label:'納得して笑う（薬局長）',value:'agree'},{label:'困る（薬局長）',value:'troubled'},{label:'やさしい笑顔（青葉）',value:'smile'},{label:'説明中（青葉）',value:'explain'},{label:'考える（青葉）',value:'think'}] },
         { type: 'text_input', action_id: 'text', label: 'せりふ', multiline: true },
       ] },
       { type: 'meo_note', label: '大切なポイント', icon: 'code', fields: [

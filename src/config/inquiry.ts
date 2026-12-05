@@ -25,6 +25,9 @@ export const PLACEMENTS = [
 	"services",
 	"footer",
 	"contact",
+	"guide",
+	"posts",
+	"search",
 	"direct",
 ] as const;
 export type Placement = (typeof PLACEMENTS)[number];

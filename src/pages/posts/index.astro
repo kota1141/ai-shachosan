@@ -1,101 +1,457 @@
 ---
 import { getEmDashCollection, getTermsForEntries } from "emdash";
 import Base from "../../layouts/Base.astro";
-import PostCard from "../../components/PostCard.astro";
-import Pagination from "../../components/Pagination.astro";
+import { THEMES, getTheme, isThemeId, themeForPost } from "../../config/themes";
+import { getReadingTime } from "../../utils/reading-time";
 
-// Sort in the database rather than in JS — lets the DB use its index on
-// published_at and avoids a full-table scan on the client.
-const cursor = Astro.url.searchParams.get("cursor") || undefined;
-const {
-	entries: posts,
-	cacheHint,
-	nextCursor,
-} = await getEmDashCollection("posts", {
-	orderBy: { learning_order: "asc" },
-	limit: 20,
-	cursor,
+// 「記事を探す」：全記事をテーマとキーワードで絞り込むページ。
+// 学ぶ順番は /guide（はじめての方へ）の役割なので、ここは新しい順の一覧にする。
+const themeParam = Astro.url.searchParams.get("theme");
+const activeTheme = isThemeId(themeParam) ? themeParam : null;
+
+const { entries: posts, cacheHint } = await getEmDashCollection("posts", {
+	orderBy: { published_at: "desc" },
+	limit: 100,
 });
-
 if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
 
-// Single batched query for tags across all posts, instead of one
-// getEntryTerms() call per post (which would be N round-trips).
-// Bylines are already hydrated on entry.data.bylines.
-const tagsByEntry = await getTermsForEntries(
+const categoriesByEntry = await getTermsForEntries(
 	"posts",
 	posts.map((p) => p.data.id),
-	"tag",
+	"category",
 );
 
-const postsWithTags = posts.map((post) => ({
-	post,
-	tags: tagsByEntry.get(post.data.id) ?? [],
-}));
+const dateFmt = new Intl.DateTimeFormat("ja-JP", {
+	year: "numeric",
+	month: "numeric",
+	day: "numeric",
+	timeZone: "Asia/Tokyo",
+});
+
+const items = posts.map((post) => {
+	const cats = (categoriesByEntry.get(post.data.id) ?? []).map((t) => t.slug);
+	const themeId = themeForPost(post.id, cats);
+	const date: Date | null = post.data.publishedAt ?? null;
+	return {
+		slug: post.id,
+		title: post.data.title as string,
+		excerpt: (post.data.excerpt as string | undefined) ?? "",
+		themeId,
+		themeLabel: themeId ? getTheme(themeId).label : "",
+		minutes: getReadingTime(post.data.content),
+		date,
+	};
+});
+
+const counts = new Map(THEMES.map((t) => [t.id, items.filter((i) => i.themeId === t.id).length]));
+const visibleCount = activeTheme
+	? items.filter((i) => i.themeId === activeTheme).length
+	: items.length;
+const activeLabel = activeTheme ? getTheme(activeTheme).label : null;
 ---
 
-<Base title="記事一覧" description="薬局のMEOをテーマ別に学ぶ記事一覧">
-	<header class="band intro">
+<Base
+	title={activeLabel ? `${activeLabel}の記事` : "記事を探す"}
+	description="知りたいテーマやキーワードから、薬局MEOの記事を探せます。"
+	canonical={new URL("/posts", Astro.site ?? Astro.url).toString()}
+	analytics={{ pageType: "article_list", path: "/posts", title: "記事を探す" }}
+>
+	<header class="band pg-intro">
 		<div class="frame">
-			<p class="eyebrow">学習ガイド</p>
-			<h1 class="intro__title">記事一覧</h1>
-			<p class="intro__lead">基本から実践、事例、代行・保守まで。どれから読むか迷ったら、<a href="/guide">悩みから探す</a>ページもご覧ください。</p>
+			<div class="pg-intro__inner pg-intro__inner--wide">
+				<h1 class="pg-intro__title">記事を探す</h1>
+				<p class="pg-intro__lead">知りたいテーマやキーワードから、薬局MEOの記事を探せます。</p>
+
+				<form class="ps-search" action="/search" method="get" role="search">
+					<label class="ps-search__label" for="ps-q">キーワードで探す</label>
+					<div class="ps-search__row">
+						<input
+							id="ps-q"
+							class="ps-search__input"
+							type="search"
+							name="q"
+							placeholder="例：口コミ、営業時間、ドラッグストア"
+							autocomplete="off"
+							enterkeyhint="search"
+						/>
+						<button type="button" class="ps-search__clear" hidden>クリア</button>
+						<button type="submit" class="ps-search__submit">検索</button>
+					</div>
+				</form>
+
+				<nav class="ps-themes" aria-label="テーマで絞り込む">
+					<p class="ps-themes__label" id="ps-themes-label">テーマで絞り込む</p>
+					<ul class="ps-themes__list" aria-labelledby="ps-themes-label">
+						<li>
+							<a
+								href="/posts"
+								data-theme=""
+								aria-current={activeTheme === null ? "true" : undefined}
+							>
+								すべて<span class="ps-count">{items.length}</span>
+							</a>
+						</li>
+						{THEMES.map((t) => (
+							<li>
+								<a
+									href={`/posts?theme=${t.id}`}
+									data-theme={t.id}
+									aria-current={activeTheme === t.id ? "true" : undefined}
+									title={t.desc}
+								>
+									{t.label}<span class="ps-count">{counts.get(t.id)}</span>
+								</a>
+							</li>
+						))}
+					</ul>
+				</nav>
+			</div>
 		</div>
 	</header>
 
-	<section class="band section archive-band">
+	<section class="band ps-results" aria-labelledby="ps-status">
 		<div class="frame">
+			<p class="ps-status" id="ps-status" aria-live="polite">
+				<span class="ps-status__theme">{activeLabel ? `${activeLabel}：` : ""}</span><span
+					class="ps-status__count">{visibleCount}</span
+				>件の記事
+			</p>
+
 			{
-				posts.length === 0 ? (
-					<div class="empty-state">
-						<h2 class="empty-state__title">
-							{cursor ? "記事はここまでです" : "記事は下書きで準備中です"}
-						</h2>
-						<p class="empty-state__text">
-							{cursor
-								? "すべての記事を表示しました。"
-								: "確認済みの記事を公開するとここに表示されます。"}
-						</p>
-						{cursor && (
-							<div class="empty-state__actions">
-								<a href="/posts" class="btn btn--ghost">
-									最初のページ
-								</a>
-							</div>
-						)}
-					</div>
+				items.length === 0 ? (
+					<p class="ps-empty-static">記事は準備中です。</p>
 				) : (
-					<>
-						<ol class="archive__list">
-							{postsWithTags.map(({ post, tags }) => (
-								<li>
-									<PostCard post={post} tags={tags} variant="row" />
-								</li>
-							))}
-						</ol>
-						<Pagination
-							basePath="/posts"
-							cursor={cursor}
-							nextCursor={nextCursor}
-						/>
-					</>
+					<ol class="ps-list">
+						{items.map((it) => (
+							<li
+								class="ps-item"
+								data-theme={it.themeId ?? ""}
+								data-text={`${it.title} ${it.excerpt} ${it.themeLabel}`.toLowerCase()}
+								hidden={activeTheme !== null && it.themeId !== activeTheme}
+							>
+								<a href={`/posts/${it.slug}`} class="ps-item__link">
+									{it.themeLabel && <span class="ps-item__theme">{it.themeLabel}</span>}
+									<span class="ps-item__title">{it.title}</span>
+									{it.excerpt && <span class="ps-item__excerpt">{it.excerpt}</span>}
+									<span class="ps-item__meta">
+										<span>{it.minutes}分で読めます</span>
+										{it.date && (
+											<time datetime={it.date.toISOString()}>{dateFmt.format(it.date)}</time>
+										)}
+									</span>
+								</a>
+							</li>
+						))}
+					</ol>
 				)
 			}
+
+			<div class="ps-none" hidden>
+				<p class="ps-none__title">該当する記事が見つかりませんでした。</p>
+				<p class="ps-none__text">
+					言葉を変えるか、<a class="pg-link ps-none__fulltext" href="/search">本文まで含めて検索</a>してください。見つからない内容は、<a
+						class="pg-link"
+						href="/contact?type=question&from=posts">質問・相談</a
+					>から聞いてください。
+				</p>
+			</div>
 		</div>
 	</section>
 </Base>
 
+<script>
+	// キーワードとテーマで、その場で一覧を絞り込む（JSなしでは /search と ?theme= で動く）
+	const root = document.querySelector<HTMLElement>(".ps-results");
+	const input = document.querySelector<HTMLInputElement>("#ps-q");
+	const clear = document.querySelector<HTMLButtonElement>(".ps-search__clear");
+	const themeLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>(".ps-themes a"));
+	if (root && input && clear) {
+		const items = Array.from(root.querySelectorAll<HTMLLIElement>(".ps-item"));
+		const countEl = root.querySelector(".ps-status__count");
+		const themeEl = root.querySelector(".ps-status__theme");
+		const none = root.querySelector<HTMLElement>(".ps-none");
+		const fulltext = root.querySelector<HTMLAnchorElement>(".ps-none__fulltext");
+		let theme = themeLinks.find((a) => a.getAttribute("aria-current"))?.dataset.theme ?? "";
+
+		const apply = () => {
+			const terms = input.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+			let n = 0;
+			for (const li of items) {
+				const okTheme = !theme || li.dataset.theme === theme;
+				const text = li.dataset.text ?? "";
+				const okText = terms.every((t) => text.includes(t));
+				li.hidden = !(okTheme && okText);
+				if (!li.hidden) n++;
+			}
+			if (countEl) countEl.textContent = String(n);
+			const label = themeLinks.find((a) => a.dataset.theme === theme && theme);
+			if (themeEl)
+				themeEl.textContent = label ? `${label.firstChild?.textContent ?? ""}：` : "";
+			if (none) none.hidden = n > 0;
+			if (fulltext)
+				fulltext.href = input.value.trim()
+					? `/search?q=${encodeURIComponent(input.value.trim())}`
+					: "/search";
+			clear.hidden = input.value === "";
+		};
+
+		input.addEventListener("input", apply);
+		clear.addEventListener("click", () => {
+			input.value = "";
+			apply();
+			input.focus();
+		});
+		for (const a of themeLinks) {
+			a.addEventListener("click", (e) => {
+				if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+				e.preventDefault();
+				theme = a.dataset.theme ?? "";
+				for (const b of themeLinks) b.removeAttribute("aria-current");
+				a.setAttribute("aria-current", "true");
+				history.replaceState(null, "", a.getAttribute("href"));
+				apply();
+			});
+		}
+	}
+</script>
+
 <style>
-	/* The band's rule doubles as the first row divider */
-	.archive-band {
-		padding-block-start: 0;
+	/* 検索 */
+	.ps-search {
+		margin-top: 1.25rem;
+		max-width: 40rem;
+	}
+	.ps-search__label,
+	.ps-themes__label {
+		display: block;
+		margin-bottom: 0.4rem;
+		font-size: 0.8125rem;
+		font-weight: 700;
+		color: var(--color-text-secondary);
+	}
+	.ps-search__row {
+		display: flex;
+		border: 1px solid var(--color-border-strong);
+		border-radius: 3px;
+		background: var(--color-surface);
+	}
+	.ps-search__row:focus-within {
+		outline: 2px solid var(--color-brand);
+		outline-offset: 1px;
+	}
+	.ps-search__input {
+		flex: 1;
+		min-width: 0;
+		padding: 0.7rem 0.85rem;
+		border: 0;
+		background: transparent;
+		color: var(--color-text);
+		font: inherit;
+		font-size: 1rem;
+	}
+	.ps-search__input:focus {
+		outline: none;
+	}
+	.ps-search__input::-webkit-search-cancel-button {
+		display: none;
+	}
+	.ps-search__clear {
+		padding-inline: 0.75rem;
+		border: 0;
+		background: none;
+		color: var(--color-text-secondary);
+		font: inherit;
+		font-size: 0.8125rem;
+		cursor: pointer;
+	}
+	.ps-search__clear:hover {
+		color: var(--color-text);
+		text-decoration: underline;
+	}
+	.ps-search__submit {
+		padding-inline: 1.1rem;
+		border: 0;
+		border-left: 1px solid var(--color-border-strong);
+		border-radius: 0 2px 2px 0;
+		background: var(--color-brand);
+		color: var(--color-on-brand);
+		font: inherit;
+		font-size: 0.875rem;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.ps-search__submit:hover {
+		background: var(--color-brand-hover);
 	}
 
-	.archive__list {
+	/* テーマ */
+	.ps-themes {
+		margin-top: 1.25rem;
+	}
+	.ps-themes__list {
 		list-style: none;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+	}
+	.ps-themes a {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 0.4rem;
+		min-height: 2.5rem;
+		align-items: center;
+		padding: 0.4rem 0.8rem;
+		border: 1px solid var(--color-border-strong);
+		border-radius: 3px;
+		background: var(--color-surface);
+		color: var(--color-text);
+		font-size: 0.875rem;
+		font-weight: 600;
+		text-decoration: none;
+	}
+	.ps-themes a:hover {
+		border-color: var(--color-brand);
+		color: var(--color-brand);
+	}
+	.ps-themes a[aria-current] {
+		border-color: var(--color-brand);
+		background: var(--color-brand);
+		color: var(--color-on-brand);
+	}
+	.ps-count {
+		font-size: 0.75rem;
+		font-weight: 500;
+		opacity: 0.75;
+		font-variant-numeric: tabular-nums;
 	}
 
-	.archive__list > li + li {
-		border-block-start: 1px solid var(--color-border);
+	/* 一覧 */
+	.ps-results {
+		padding-block: 1.5rem 3rem;
+	}
+	.ps-status {
+		margin-bottom: 0.75rem;
+		font-size: 0.875rem;
+		color: var(--color-text-secondary);
+	}
+	.ps-status__count {
+		font-weight: 700;
+		color: var(--color-text);
+		font-variant-numeric: tabular-nums;
+	}
+	.ps-list {
+		list-style: none;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		border-top: 1px solid var(--color-border);
+		border-left: 1px solid var(--color-border);
+	}
+	.ps-item {
+		border-right: 1px solid var(--color-border);
+		border-bottom: 1px solid var(--color-border);
+		background: var(--color-surface);
+	}
+	.ps-item[hidden] {
+		display: none;
+	}
+	.ps-item__link {
+		display: flex;
+		flex-direction: column;
+		gap: 0.35rem;
+		height: 100%;
+		padding: 1rem 1.15rem 1.1rem;
+		color: var(--color-text);
+		text-decoration: none;
+	}
+	.ps-item__link:hover .ps-item__title {
+		color: var(--color-brand);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+	.ps-item__theme {
+		font-size: 0.75rem;
+		font-weight: 700;
+		color: var(--color-brand);
+	}
+	.ps-item__title {
+		font-size: 1.0625rem;
+		font-weight: 700;
+		line-height: 1.55;
+	}
+	.ps-item__excerpt {
+		font-size: 0.875rem;
+		line-height: 1.75;
+		color: var(--color-text-secondary);
+		display: -webkit-box;
+		-webkit-line-clamp: 3;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+	}
+	.ps-item__meta {
+		display: flex;
+		gap: 1rem;
+		margin-top: auto;
+		padding-top: 0.25rem;
+		font-size: 0.75rem;
+		color: var(--color-muted);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.ps-none {
+		padding: 1.25rem;
+		border: 1px solid var(--color-border);
+		background: var(--color-surface);
+	}
+	.ps-none[hidden] {
+		display: none;
+	}
+	.ps-none__title {
+		font-weight: 700;
+	}
+	.ps-none__text {
+		margin-top: 0.35rem;
+		font-size: 0.9375rem;
+		line-height: 1.8;
+		color: var(--color-text-secondary);
+	}
+
+	@media (max-width: 767px) {
+		.ps-themes__list {
+			display: grid;
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+		/* 「すべて」は1段目に横いっぱい、6テーマを3列×2段 */
+		.ps-themes__list > li:first-child {
+			grid-column: 1 / -1;
+		}
+		.ps-themes a {
+			display: flex;
+			width: 100%;
+			min-height: 2.75rem;
+			justify-content: center;
+			flex-wrap: wrap;
+			gap: 0 0.3rem;
+			padding: 0.4rem 0.3rem;
+			font-size: 0.8125rem;
+			text-align: center;
+			line-height: 1.35;
+		}
+		.ps-list {
+			grid-template-columns: 1fr;
+		}
+		.ps-item__link {
+			padding: 0.9rem 0.9rem 1rem;
+		}
+		.ps-item__title {
+			font-size: 1rem;
+		}
+		.ps-item__excerpt {
+			-webkit-line-clamp: 2;
+		}
+	}
+	@media (max-width: 340px) {
+		.ps-themes__list {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
 	}
 </style>

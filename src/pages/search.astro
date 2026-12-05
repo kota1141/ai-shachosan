@@ -35,7 +35,7 @@ function escapeHtml(text: string) {
 // title. When it is the whole title, show its highlights in the heading
 // instead of repeating the title underneath.
 const rows = results.map((result) => {
-	const title = result.title ?? "Untitled";
+	const title = result.title ?? "（無題）";
 	const snippetIsTitle =
 		result.snippet?.replaceAll("<mark>", "").replaceAll("</mark>", "") ===
 		escapeHtml(title);
@@ -47,25 +47,24 @@ const rows = results.map((result) => {
 	};
 });
 
-const countLabel = nextCursor
-	? `Top ${rows.length} results`
-	: `${rows.length} ${rows.length === 1 ? "result" : "results"}`;
+const countLabel = nextCursor ? `上位${rows.length}件` : `${rows.length}件`;
 ---
 
 <Base
-	title={query ? `Search: ${query}` : "Search"}
-	description="Search blog posts"
+	title={query ? `「${query}」の検索結果` : "記事を検索"}
+	description="薬局MEOの教科書の記事を、タイトルと本文から検索できます。"
+	robots={query ? "noindex, follow" : null}
 	analytics={{ path: "/search", pageType: "other", title: "検索" }}
 >
 	<header class="band intro">
 		<div class="frame">
 			<p class="eyebrow">検索</p>
-			<h1 class="intro__title">What are you looking for?</h1>
+			<h1 class="intro__title">記事を検索</h1>
 			<form
 				method="get"
 				action="/search"
 				role="search"
-				aria-label="Posts"
+				aria-label="記事"
 				class="search-form"
 			>
 				<label for="search-query" class="sr-only">記事を検索</label>
@@ -97,8 +96,7 @@ const countLabel = nextCursor
 			{
 				!query && (
 					<p class="search-hint">
-						Searches post titles and full text. Not sure where to start?{" "}
-						<a href="/posts">記事一覧を見る</a>.
+						記事のタイトルと本文から探します。テーマから選びたい方は<a href="/posts">記事を探す</a>へ。
 					</p>
 				)
 			}
@@ -111,17 +109,17 @@ const countLabel = nextCursor
 				<div class="frame">
 					{searchUnavailable ? (
 						<div class="empty-state">
-							<h2 class="empty-state__title">Search isn't available right now</h2>
-							<p class="empty-state__text">Please try again later.</p>
+							<h2 class="empty-state__title">いまは検索を使えません</h2>
+							<p class="empty-state__text">時間をおいて、もう一度お試しください。<a href="/posts">記事を探す</a>からテーマで選ぶこともできます。</p>
 						</div>
 					) : rows.length > 0 ? (
 						<>
 							<div class="section-head">
 								<p class="search-summary">
-									<strong>{countLabel}</strong> for “{query}”
+									「{query}」の検索結果：<strong>{countLabel}</strong>
 								</p>
 								<a href="/posts" class="arrow-link">
-									記事一覧
+									テーマから探す
 									<svg
 										viewBox="0 0 24 24"
 										fill="none"
@@ -175,15 +173,13 @@ const countLabel = nextCursor
 						</>
 					) : (
 						<div class="empty-state">
-							<h2 class="empty-state__title">No results for “{query}”</h2>
+							<h2 class="empty-state__title">「{query}」に当てはまる記事は見つかりませんでした</h2>
 							<p class="empty-state__text">
-								Check the spelling, try fewer or different words, or browse
-								every post instead.
+								言葉を短くするか、別の言い方で探してみてください。見つからない内容は、質問として送っていただければ記事づくりの参考にします。
 							</p>
 							<div class="empty-state__actions">
-								<a href="/posts" class="btn btn--ghost">
-									記事一覧を見る
-								</a>
+								<a href="/posts" class="btn btn--ghost">記事を探す</a>
+								<a href="/contact?type=question&from=search" class="btn btn--ghost">記事について質問する</a>
 							</div>
 						</div>
 					)}

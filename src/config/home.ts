@@ -18,7 +18,7 @@ export const HOME_HERO = {
 		"薬局の現場に合わせて、会話と事例で解説します。",
 	],
 	primary: { href: "/posts/what-is-meo", label: "MEOの基本から読む" },
-	secondary: { href: "/posts", label: "記事の一覧を見る" },
+	secondary: { href: "/posts", label: "記事を探す" },
 	editor: "薬剤師・Webマーケティングの経験をもとに、公式情報と事例を確認して解説します。",
 	editorLink: { href: "/pages/about", label: "運営者・編集方針" },
 } as const;

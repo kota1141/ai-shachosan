@@ -77,7 +77,10 @@ const titleIncludesSiteName =
 const fullTitle = titleIncludesSiteName ? title : `${title} — ${siteTitle}`;
 
 const menu = menuResult.data;
-const menuItems = menu?.items ?? [];
+// 「質問・相談」はヘッダーの主ボタンにまとめるため、メニューからは除く（重複させない）
+const menuItems = (menu?.items ?? []).filter(
+	(item) => !/^\/contact(?:[/?#]|$)/.test(item.url),
+);
 
 // Build public page context for plugin contributions
 // SEO data is passed here and rendered securely by EmDashHead
@@ -184,7 +187,7 @@ const year = new Date().getFullYear();
 	</head>
 	<body>
 		<EmDashBodyStart page={pageCtx} />
-		<a href="#main" class="skip-link">Skip to content</a>
+		<a href="#main" class="skip-link">本文へ移動</a>
 		<header class="site-header">
 			<div class="frame site-header__inner">
 				<a href="/" class="brand">
@@ -209,7 +212,7 @@ const year = new Date().getFullYear();
 				</a>
 				{
 					menuItems.length > 0 && (
-						<nav class="site-nav" aria-label="Main">
+						<nav class="site-nav" aria-label="メイン">
 							<ul>
 								{menuItems.map((item) => (
 									<li>
@@ -232,7 +235,7 @@ const year = new Date().getFullYear();
 					)
 				}
 				<div class="site-header__actions">
-					<div class="site-search" role="search" aria-label="Site">
+					<div class="site-search" role="search" aria-label="記事検索">
 						<svg
 							class="site-search__icon"
 							viewBox="0 0 24 24"
@@ -258,16 +261,9 @@ const year = new Date().getFullYear();
 						>
 					</div>
 					<a
-						href="/contact?from=header"
-						class="btn btn--sm header-contact"
-						aria-current={currentPath === "/contact" ? "page" : undefined}
-					>
-						質問・相談
-					</a>
-					<a
 						href="/search"
 						class="icon-btn site-search-link"
-						aria-label="検索"
+						aria-label="記事を検索"
 					>
 						<svg
 							viewBox="0 0 24 24"
@@ -281,6 +277,13 @@ const year = new Date().getFullYear();
 							></path></svg
 						>
 					</a>
+					<a
+						href="/contact?from=header"
+						class="btn btn--sm header-contact"
+						aria-current={currentPath === "/contact" ? "page" : undefined}
+					>
+						質問・相談
+					</a>
 					{
 						isLoggedIn && (
 							<a href="/_emdash/admin" class="btn btn--ghost btn--sm nav-admin">
@@ -288,8 +291,56 @@ const year = new Date().getFullYear();
 							</a>
 						)
 					}
+					<button
+						type="button"
+						class="icon-btn menu-toggle"
+						aria-expanded="false"
+						aria-controls="mobile-menu"
+						aria-label="メニューを開く"
+					>
+						<svg
+							class="menu-toggle__open"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.75"
+							stroke-linecap="round"
+							aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg
+						>
+						<svg
+							class="menu-toggle__close"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.75"
+							stroke-linecap="round"
+							aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg
+						>
+					</button>
 				</div>
 			</div>
+			<nav id="mobile-menu" class="mobile-menu" aria-label="メニュー" hidden>
+				<div class="frame mobile-menu__inner">
+					<ul class="mobile-menu__list">
+						{menuItems.map((item) => (
+							<li>
+								<a href={item.url} aria-current={navCurrent(item.url)}>
+									{item.label}
+								</a>
+							</li>
+						))}
+						<li>
+							<a
+								href="/contact?from=header"
+								class="mobile-menu__contact"
+								aria-current={currentPath === "/contact" ? "page" : undefined}
+							>
+								質問・相談
+							</a>
+						</li>
+					</ul>
+				</div>
+			</nav>
 		</header>
 		<script is:inline>
 			// Inline, so the height is set before the browser scrolls to a URL fragment
@@ -334,41 +385,30 @@ const year = new Date().getFullYear();
 						}
 					</a>
 					{siteTagline && <p class="site-footer__tagline">{siteTagline}</p>}
+					<div class="site-footer__widgets">
+						<WidgetArea name="footer" />
+					</div>
 				</div>
-				{
-					menuItems.length > 0 && (
-						<nav class="site-footer__col" aria-labelledby="footer-navigate">
-							<h2 id="footer-navigate" class="eyebrow">
-								学ぶ
-							</h2>
-							<ul class="site-footer__links">
-								{menuItems.map((item) => (
-									<li>
-										<a
-											href={item.url}
-											target={item.target}
-											rel={
-												item.target === "_blank"
-													? "noopener noreferrer"
-													: undefined
-											}
-										>
-											{item.label}
-										</a>
-									</li>
-								))}
-							</ul>
-						</nav>
-					)
-				}
-				<div class="site-footer__col">
-					<h2 class="eyebrow">運営・お問い合わせ</h2>
+				<nav class="site-footer__col" aria-labelledby="footer-learn">
+					<h2 id="footer-learn" class="eyebrow">学ぶ</h2>
 					<ul class="site-footer__links">
-						<li><a href="/guide">悩みから探す・サイトマップ</a></li>
-						<li><a href="/pages/about">運営者情報・編集方針</a></li>
-						<li><a href="/privacy/">プライバシーポリシー</a></li>
+						<li><a href="/guide">はじめての方へ</a></li>
+						<li><a href="/posts">記事を探す</a></li>
+					</ul>
+				</nav>
+				<nav class="site-footer__col" aria-labelledby="footer-support">
+					<h2 id="footer-support" class="eyebrow">支援・運営</h2>
+					<ul class="site-footer__links">
+						<li><a href="/services">支援内容</a></li>
 						<li><a href="/contact?from=footer">質問・相談</a></li>
-						<li><a href="/characters/">薬局長と青葉さんについて</a></li>
+						<li><a href="/pages/about">運営者・編集方針</a></li>
+						<li><a href="/characters/">二人について</a></li>
+					</ul>
+				</nav>
+				<div class="site-footer__col">
+					<h2 class="eyebrow">サイト情報</h2>
+					<ul class="site-footer__links">
+						<li><a href="/privacy/">プライバシーポリシー</a></li>
 						<li>
 							<a href="/rss.xml">
 								<svg
@@ -397,9 +437,6 @@ const year = new Date().getFullYear();
 						)}
 					</ul>
 				</div>
-				<div class="site-footer__col site-footer__widgets">
-					<WidgetArea name="footer" />
-				</div>
 			</div>
 			<div class="band site-footer__bottom">
 				<div class="frame site-footer__bottom-inner">
@@ -407,12 +444,12 @@ const year = new Date().getFullYear();
 						{`© ${year} ${siteTitle}.`} Powered by{" "}
 						<a href="https://emdashcms.com">EmDash</a>
 					</p>
-					<div class="theme-switcher" role="group" aria-label="Color theme">
+					<div class="theme-switcher" role="group" aria-label="表示の色">
 						<button
 							type="button"
 							class="theme-btn"
 							data-theme="light"
-							aria-label="Light"
+							aria-label="ライト"
 						>
 							<svg
 								viewBox="0 0 24 24"
@@ -431,7 +468,7 @@ const year = new Date().getFullYear();
 							type="button"
 							class="theme-btn"
 							data-theme="dark"
-							aria-label="Dark"
+							aria-label="ダーク"
 						>
 							<svg
 								viewBox="0 0 24 24"
@@ -450,7 +487,7 @@ const year = new Date().getFullYear();
 							type="button"
 							class="theme-btn"
 							data-theme="system"
-							aria-label="System"
+							aria-label="端末の設定に合わせる"
 						>
 							<svg
 								viewBox="0 0 24 24"
@@ -1165,7 +1202,7 @@ const year = new Date().getFullYear();
 			.site-nav a {
 				display: block;
 				padding: 6px 12px;
-				border-radius: var(--radius-full);
+				border-radius: 3px;
 				font-size: var(--font-size-sm);
 				font-weight: 500;
 				color: var(--color-text-secondary);
@@ -1182,12 +1219,13 @@ const year = new Date().getFullYear();
 				background: var(--color-fill);
 			}
 
+			/* 現在のページ：緑の文字と下線（色だけに頼らない） */
 			.site-nav a[aria-current] {
-				color: var(--color-text);
-				background: var(--color-surface);
-				box-shadow:
-					inset 0 0 0 1px var(--color-border),
-					var(--shadow-sm);
+				color: var(--color-brand);
+				font-weight: 700;
+				text-decoration: underline;
+				text-decoration-thickness: 2px;
+				text-underline-offset: 8px;
 			}
 
 			.site-header__actions {
@@ -1202,8 +1240,40 @@ const year = new Date().getFullYear();
 				width: var(--search-input-width);
 			}
 
-			/* スマホだけ表示する相談ボタン（PCではメニューの「質問・相談」を使う） */
+			/* 主ボタン「質問・相談」（PC・タブレット）。スマホではメニューの中に置く */
 			.header-contact {
+				border-radius: 3px;
+				font-weight: 700;
+				min-height: 2.25rem;
+				padding-inline: var(--spacing-4);
+			}
+
+			.header-contact[aria-current] {
+				box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-brand);
+			}
+
+			/* メニューボタンと開閉パネル（スマホだけ） */
+			.menu-toggle {
+				display: none;
+				border: 0;
+				padding: 0;
+				font: inherit;
+				cursor: pointer;
+			}
+
+			.menu-toggle__close {
+				display: none;
+			}
+
+			.menu-toggle[aria-expanded="true"] .menu-toggle__open {
+				display: none;
+			}
+
+			.menu-toggle[aria-expanded="true"] .menu-toggle__close {
+				display: block;
+			}
+
+			.mobile-menu {
 				display: none;
 			}
 
@@ -1544,69 +1614,74 @@ const year = new Date().getFullYear();
 				}
 			}
 
-			/* スマホと小さめのタブレット（767px以下）：1段目にサイト名と相談・検索ボタン、
-			   2段目にメニューを1行で並べる（入りきらない幅では横にスクロール） */
+			/* スマホと小さめのタブレット（767px以下）：1段目にロゴ・検索・メニューボタン。
+			   メニューは開いたときだけ、4項目を縦に並べる */
 			@media (max-width: 767px) {
-				.site-header {
-					position: relative;
-				}
-
 				.site-header__inner {
-					flex-wrap: wrap;
-					column-gap: var(--spacing-3);
-					row-gap: 0;
-					min-height: 0;
-					padding-block: var(--spacing-2) 0;
+					column-gap: var(--spacing-2);
+					min-height: 3.5rem;
 				}
 
-				.site-nav {
-					order: 3;
-					flex-basis: 100%;
-					margin-inline: -10px;
-				}
-
-				/* 1行に収める。入りきらない幅では横にスクロールする */
-				.site-nav ul {
-					flex-wrap: nowrap;
-					overflow-x: auto;
-					scrollbar-width: none;
-					padding-block: var(--spacing-1) var(--spacing-2);
-				}
-
-				.site-nav ul::-webkit-scrollbar {
-					display: none;
-				}
-
-				.site-nav a {
-					padding: 6px 10px;
-					font-size: 0.8125rem;
-				}
-
-				/* 相談は上の段のボタンにまとめる */
-				.site-nav li:has(> a[href="/contact"]) {
+				.site-nav,
+				.site-search,
+				.header-contact {
 					display: none;
 				}
 
 				.site-header__actions {
-					gap: var(--spacing-2);
+					gap: var(--spacing-1);
 				}
 
-				.header-contact {
-					display: inline-flex;
-					min-height: 2.25rem;
-					padding-inline: var(--spacing-4);
-					font-size: var(--font-size-sm);
-					white-space: nowrap;
-				}
-
-				.site-search {
-					display: none;
-				}
-
-				.site-search-link {
+				.site-search-link,
+				.menu-toggle {
 					display: inline-grid;
-					width: 2.25rem;
-					height: 2.25rem;
+					place-items: center;
+					width: 2.75rem;
+					height: 2.75rem;
+				}
+
+				.menu-toggle svg {
+					width: 22px;
+					height: 22px;
+				}
+
+				.mobile-menu:not([hidden]) {
+					display: block;
+					border-top: 1px solid var(--color-border);
+				}
+
+				.mobile-menu__inner {
+					border-inline: 1px solid var(--color-border);
+					padding-block: var(--spacing-2) var(--spacing-4);
+				}
+
+				.mobile-menu__list {
+					list-style: none;
+					display: grid;
+				}
+
+				.mobile-menu__list a {
+					display: block;
+					padding: 0.85rem 0.25rem;
+					border-bottom: 1px solid var(--color-border);
+					color: var(--color-text);
+					font-weight: 600;
+					text-decoration: none;
+				}
+
+				.mobile-menu__list a[aria-current] {
+					color: var(--color-brand);
+					text-decoration: underline;
+					text-underline-offset: 6px;
+				}
+
+				.mobile-menu__list a.mobile-menu__contact {
+					margin-top: var(--spacing-3);
+					border: 0;
+					border-radius: 3px;
+					background: var(--color-brand);
+					color: var(--color-on-brand);
+					text-align: center;
 				}
 			}
 
@@ -1616,12 +1691,55 @@ const year = new Date().getFullYear();
 				}
 
 				.brand__name {
-					max-width: 9rem;
+					white-space: nowrap;
+				}
+			}
+
+			/* 幅320pxでもブランド名を切らない */
+			@media (max-width: 374px) {
+				.brand {
+					gap: 8px;
+				}
+
+				.brand__name {
+					font-size: 0.9375rem;
+					max-width: none;
+				}
+
+				.site-search-link,
+				.menu-toggle {
+					width: 2.5rem;
+					height: 2.5rem;
 				}
 			}
 		</style>
 
 		<script>
+			// スマホのメニュー：開閉、Escapeで閉じる、外側のクリックで閉じる
+			const menuToggle = document.querySelector<HTMLButtonElement>(".menu-toggle");
+			const menuPanel = document.getElementById("mobile-menu");
+			if (menuToggle && menuPanel) {
+				const setOpen = (open: boolean) => {
+					menuToggle.setAttribute("aria-expanded", String(open));
+					menuToggle.setAttribute("aria-label", open ? "メニューを閉じる" : "メニューを開く");
+					menuPanel.hidden = !open;
+				};
+				menuToggle.addEventListener("click", () => setOpen(menuPanel.hidden === true));
+				document.addEventListener("keydown", (e) => {
+					if (e.key === "Escape" && !menuPanel.hidden) {
+						setOpen(false);
+						menuToggle.focus();
+					}
+				});
+				document.addEventListener("click", (e) => {
+					const t = e.target as Node;
+					if (!menuPanel.hidden && !menuPanel.contains(t) && !menuToggle.contains(t)) setOpen(false);
+				});
+				matchMedia("(min-width: 768px)").addEventListener("change", (e) => {
+					if (e.matches) setOpen(false);
+				});
+			}
+
 			// ⌘K / Ctrl+K focuses the header search
 			const searchInput =
 				document.querySelector<HTMLInputElement>(".site-search-input");

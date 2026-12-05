@@ -13,6 +13,9 @@ const PLACEMENT_LABEL: Record<string, string> = {
 	services: "支援内容ページ",
 	footer: "フッター",
 	contact: "お問い合わせページ",
+	guide: "はじめての方へ",
+	posts: "記事を探す",
+	search: "検索",
 	direct: "直接・その他",
 };
 

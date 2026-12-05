@@ -1,0 +1,221 @@
+---
+import { getEmDashCollection } from "emdash";
+import Base from "../layouts/Base.astro";
+import { GUIDE_CONCERNS, GUIDE_PAGES } from "../config/guide";
+
+// 公開記事をすべて取得（学ぶ順）。悩みごとの対応表は src/config/guide.ts で管理する。
+const { entries: posts, cacheHint } = await getEmDashCollection("posts", {
+	orderBy: { learning_order: "asc" },
+	limit: 100,
+});
+if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
+
+const bySlug = new Map(posts.map((p) => [p.id, p]));
+
+// 公開されていない記事（下書きなど）は表示しない
+const concerns = GUIDE_CONCERNS.map((c) => ({
+	...c,
+	posts: c.slugs.map((s) => bySlug.get(s)).filter((p) => p !== undefined),
+})).filter((c) => c.posts.length > 0);
+---
+
+<Base
+	title="悩みから探す・サイトマップ"
+	description="薬局のMEOについて、悩みごとに読む記事を探せます。サイト内のすべての記事とページの一覧もあります。"
+>
+	<header class="band intro">
+		<div class="frame">
+			<p class="eyebrow">悩みから探す</p>
+			<h1 class="intro__title guide-title">どの記事から読めばいい？</h1>
+			<p class="intro__lead guide-lead">
+				近い悩みを選ぶと、読む記事が分かります。上から順に読むと、話がつながるように並べています。
+			</p>
+		</div>
+	</header>
+
+	<section class="band section" aria-labelledby="guide-index">
+		<div class="frame">
+			<h2 id="guide-index" class="guide-h2">悩みの一覧</h2>
+			<ul class="guide-jump">
+				{
+					concerns.map((c) => (
+						<li>
+							<a class="guide-jump__link" href={`#${c.id}`}>
+								{c.concern}
+								<span aria-hidden="true"> ↓</span>
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</div>
+	</section>
+
+	<section class="band section" aria-label="悩みごとの記事">
+		<div class="frame guide-list">
+			{
+				concerns.map((c) => (
+					<section id={c.id} class="guide-card" aria-labelledby={`${c.id}-title`}>
+						<h2 id={`${c.id}-title`} class="guide-card__title">{c.concern}</h2>
+						<p class="guide-card__hint">{c.hint}</p>
+						<ol class="guide-card__posts">
+							{c.posts.map((p) => (
+								<li>
+									<a href={`/posts/${p.id}`} class="guide-post">
+										<span class="guide-post__title">{p.data.title}</span>
+										{p.data.excerpt && <span class="guide-post__excerpt">{p.data.excerpt}</span>}
+									</a>
+								</li>
+							))}
+						</ol>
+					</section>
+				))
+			}
+			<p class="guide-more">
+				当てはまる悩みがないときは、<a href="/search">記事を検索</a>するか、
+				<a href="/contact?from=guide">質問・相談</a>から気軽にお知らせください。
+			</p>
+		</div>
+	</section>
+
+	<section class="band section" aria-labelledby="sitemap">
+		<div class="frame">
+			<p class="eyebrow">サイトマップ</p>
+			<h2 id="sitemap" class="guide-h2">すべての記事（学ぶ順）</h2>
+			<ol class="sitemap-list">
+				{
+					posts.map((p) => (
+						<li>
+							<a href={`/posts/${p.id}`}>{p.data.title}</a>
+						</li>
+					))
+				}
+			</ol>
+			<h2 class="guide-h2 sitemap-pages-title">サイトのページ</h2>
+			<ul class="sitemap-pages">
+				{
+					GUIDE_PAGES.map((pg) => (
+						<li>
+							<a href={pg.href}>{pg.label}</a>
+						</li>
+					))
+				}
+			</ul>
+		</div>
+	</section>
+</Base>
+
+<style>
+	.guide-title {
+		word-break: keep-all;
+	}
+	.guide-lead {
+		margin-top: 1rem;
+	}
+	.guide-h2 {
+		font-size: var(--font-size-xl);
+		line-height: 1.4;
+	}
+
+	/* 悩みの一覧（ページ内ジャンプ） */
+	.guide-jump {
+		list-style: none;
+		margin-top: 1rem;
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+		gap: 0.5rem 1rem;
+	}
+	.guide-jump__link {
+		display: block;
+		padding: 0.75rem 1rem;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-lg);
+		background: var(--color-surface);
+		color: var(--color-text);
+		text-decoration: none;
+		line-height: 1.6;
+	}
+	.guide-jump__link:hover {
+		border-color: var(--color-brand);
+		color: var(--color-brand);
+	}
+
+	/* 悩みごとのカード */
+	.guide-list {
+		display: grid;
+		gap: clamp(1rem, 0.75rem + 1vw, 1.5rem);
+	}
+	.guide-card {
+		scroll-margin-top: calc(var(--nav-height, 4rem) + 1rem);
+		padding: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+		border-radius: var(--radius-xl);
+		background: var(--color-surface);
+		box-shadow: var(--shadow-card);
+		border-left: 3px solid var(--color-brand);
+	}
+	.guide-card__title {
+		font-size: var(--font-size-xl);
+		line-height: 1.45;
+	}
+	.guide-card__hint {
+		margin-top: 0.35rem;
+		color: var(--color-text-secondary);
+		line-height: 1.7;
+	}
+	.guide-card__posts {
+		margin-top: 1rem;
+		padding-left: 1.4rem;
+		display: grid;
+		gap: 0.75rem;
+	}
+	.guide-card__posts li::marker {
+		color: var(--color-brand);
+		font-family: var(--font-mono);
+	}
+	.guide-post {
+		display: block;
+		text-decoration: none;
+		color: inherit;
+	}
+	.guide-post__title {
+		display: block;
+		font-weight: 600;
+		line-height: 1.6;
+		color: var(--color-brand);
+	}
+	.guide-post:hover .guide-post__title {
+		text-decoration: underline;
+	}
+	.guide-post__excerpt {
+		display: block;
+		margin-top: 0.15rem;
+		font-size: var(--font-size-sm);
+		line-height: 1.7;
+		color: var(--color-text-secondary);
+	}
+	.guide-more {
+		margin-top: 0.5rem;
+		line-height: 1.8;
+		color: var(--color-text-secondary);
+	}
+
+	/* サイトマップ */
+	.sitemap-list {
+		margin-top: 1rem;
+		padding-left: 1.6rem;
+		display: grid;
+		gap: 0.4rem;
+		line-height: 1.7;
+	}
+	.sitemap-pages-title {
+		margin-top: 2rem;
+	}
+	.sitemap-pages {
+		margin-top: 0.75rem;
+		padding-left: 1.2rem;
+		list-style: disc;
+		display: grid;
+		gap: 0.4rem;
+		line-height: 1.7;
+	}
+</style>

@@ -61,6 +61,7 @@ const gridPostsWithTags = gridPosts.map((post) => ({
 	})),
 }));
 import { SITE } from "../utils/site-info";
+import { GUIDE_CONCERNS } from "../config/guide";
 ---
 
 <Base title={siteTitle} description={siteTagline}>
@@ -113,6 +114,18 @@ import { SITE } from "../utils/site-info";
         </li>
       </ol>
       <p class="home-path__note">事例は支援会社などの公表資料です。表示・クリックと、実際の来店や売上を分けて説明します。</p>
+    </div>
+  </section>
+  <section class="band section" aria-labelledby="home-guide">
+    <div class="frame">
+      <h2 id="home-guide" class="home-path__title">悩みから記事を探す</h2>
+      <p class="home-path__lead">近い悩みを選ぶと、読む記事がまとまったページへ移動します。</p>
+      <ul class="home-guide">
+        {GUIDE_CONCERNS.map((c) => (
+          <li><a class="home-guide__link" href={`/guide#${c.id}`}>{c.concern}<span aria-hidden="true"> →</span></a></li>
+        ))}
+      </ul>
+      <p class="home-guide__all"><a href="/guide">悩みの一覧とサイトマップを見る<span aria-hidden="true"> →</span></a></p>
     </div>
   </section>
 
@@ -332,5 +345,31 @@ import { SITE } from "../utils/site-info";
 		margin-top: .5rem;
 		font-weight: 600;
 		color: var(--color-brand);
+	}
+
+	.home-guide {
+		list-style: none;
+		margin-top: 1.25rem;
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+		gap: 0.5rem 1rem;
+	}
+	.home-guide__link {
+		display: block;
+		padding: 0.75rem 1rem;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-lg);
+		background: var(--color-surface);
+		color: var(--color-text);
+		text-decoration: none;
+		line-height: 1.6;
+	}
+	.home-guide__link:hover {
+		border-color: var(--color-brand);
+		color: var(--color-brand);
+	}
+	.home-guide__all {
+		margin-top: 1rem;
+		font-weight: 600;
 	}
 </style>

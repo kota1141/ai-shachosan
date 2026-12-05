@@ -242,29 +242,19 @@ const speeches = [
 	}
 </script>
 
-<style is:global>
-	/* トップページだけ、確定デザインの配色に合わせる（他ページは現状のまま） */
-	:root:has(.hp-root) {
-		--color-bg: light-dark(#f5f5f0, #0a0a0a);
-		--color-border: light-dark(#d5d9d0, #262626);
-		--color-border-strong: light-dark(#c3c9bf, #3a3a3a);
-	}
-	:root:has(.hp-root) .site-header {
-		background: light-dark(#fcfcf9, #0a0a0a);
-	}
-</style>
 
 <style>
 	.hp-root {
-		--hp-hero: light-dark(#eeefe8, #121512);
-		--hp-green: light-dark(#245b4d, #8ecdbb);
-		--hp-green-dark: light-dark(#1a493d, #ace1d2);
-		--hp-ink: light-dark(#222824, #ededed);
-		--hp-sub: light-dark(#5a625b, #a3a3a3);
-		--hp-line: light-dark(#d5d9d0, #2a2f2b);
-		--hp-paper: light-dark(#fcfcf9, #141614);
-		--hp-pale: light-dark(#e5ece5, #16231f);
-		--hp-pale-line: light-dark(#ccd8cb, #2b3d36);
+		/* 色はサイト共通（src/styles/theme.css）を参照する */
+		--hp-hero: var(--color-hero);
+		--hp-green: var(--color-brand);
+		--hp-green-dark: var(--color-brand-hover);
+		--hp-ink: var(--color-text);
+		--hp-sub: var(--color-text-secondary);
+		--hp-line: var(--color-border);
+		--hp-paper: var(--color-surface);
+		--hp-pale: var(--color-pale);
+		--hp-pale-line: var(--color-pale-border);
 		color: var(--hp-ink);
 	}
 	.hp-root a {
@@ -291,14 +281,14 @@ const speeches = [
 		padding: 11px 20px;
 		border-radius: 3px;
 		background: var(--hp-green);
-		color: light-dark(#fff, #0a0a0a);
+		color: var(--color-on-brand);
 		font-size: 0.875rem;
 		font-weight: 700;
 		white-space: nowrap;
 	}
 	.hp-btn:hover {
 		background: var(--hp-green-dark);
-		color: light-dark(#fff, #0a0a0a);
+		color: var(--color-on-brand);
 	}
 	.hp-textlink {
 		font-size: 0.875rem;

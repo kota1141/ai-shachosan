@@ -1,375 +1,868 @@
 ---
 import {
 	getEmDashCollection,
-	getTermsForEntries,
+	getMenuWithCacheHint,
 	getSiteSettings,
 } from "emdash";
 import Base from "../layouts/Base.astro";
-import PostCard from "../components/PostCard.astro";
-import SpeechBubble from "../components/blocks/SpeechBubble.astro";
 import { resolveBlogSiteIdentity } from "../utils/site-identity";
+import { SITE } from "../utils/site-info";
+import { getCharacterForSpeaker, getCharacterPortrait } from "../utils/characters";
+import {
+	HOME_HERO,
+	HOME_CHARACTERS,
+	HOME_STEPS,
+	HOME_FEATURED_FALLBACK,
+	HOME_TOPICS,
+	HOME_TOPICS_EXTRA,
+	HOME_CONSULT,
+} from "../config/home";
 
-// Limit to what we render (1 featured + 6 grid). The DB does the slicing
-// instead of fetching every post and discarding the tail in JS.
-const POSTS_PER_PAGE = 7;
+// 確定デザイン（pharmacy-meo-homepage-final.html, 2026-12-05）をもとにしたトップページ。
+// 文言・リンクは src/config/home.ts、「まず読んでほしい記事」は CMS メニュー home_featured で管理する。
 
-const [{ entries: posts, cacheHint }, settings] = await Promise.all([
+const [{ entries: posts, cacheHint }, featuredMenu, settings] = await Promise.all([
 	getEmDashCollection("posts", {
 		orderBy: { learning_order: "asc" },
-		limit: POSTS_PER_PAGE + 1, // +1 to detect "view all" need
+		limit: 100,
 	}),
+	getMenuWithCacheHint("home_featured"),
 	getSiteSettings(),
 ]);
+if (Astro.cache?.enabled) {
+	Astro.cache.set(cacheHint);
+	Astro.cache.set(featuredMenu.cacheHint);
+}
 const { siteTitle, siteTagline } = resolveBlogSiteIdentity(settings);
 
-if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
+const bySlug = new Map(posts.map((p) => [p.id, p]));
+const slugFromUrl = (url: string) =>
+	url.replace(/[?#].*$/, "").replace(/\/+$/, "").split("/").pop() ?? "";
 
-// Trim the lookahead post used to detect overflow
-const visiblePosts = posts.slice(0, POSTS_PER_PAGE);
-const hasMorePosts = posts.length > POSTS_PER_PAGE;
+// CMS のメニュー項目：表示名＝分類ラベル、参照先の記事からタイトルを取る。
+// 非公開の記事はメニュー側で除外される。
+const fromMenu = (featuredMenu.data?.items ?? [])
+	.map((item) => {
+		const post = bySlug.get(slugFromUrl(item.url));
+		return post ? { href: `/posts/${post.id}`, category: item.label, title: post.data.title } : null;
+	})
+	.filter((x) => x !== null);
+const featured =
+	fromMenu.length > 0
+		? fromMenu
+		: HOME_FEATURED_FALLBACK.map((f) => {
+				const post = bySlug.get(f.slug);
+				return post ? { href: `/posts/${post.id}`, category: f.category, title: post.data.title } : null;
+			}).filter((x) => x !== null);
 
-// Find the first post with a featured image for the hero
-const featuredPost = visiblePosts.find((p) => p.data.featured_image);
-const featuredIndex = featuredPost ? visiblePosts.indexOf(featuredPost) : -1;
-
-// Get remaining posts (exclude featured if found, limit to 6 for grid)
-const gridPosts = visiblePosts
-	.filter((_, i) => i !== featuredIndex)
-	.slice(0, 6);
-
-// Single batched query for tags across the featured post + grid posts.
-// Avoids the N+1 pattern of calling getEntryTerms() per entry.
-// Bylines are already hydrated on entry.data.bylines by getEmDashCollection.
-const tagEntryIds = [
-	...(featuredPost ? [featuredPost.data.id] : []),
-	...gridPosts.map((p) => p.data.id),
+const director = getCharacterForSpeaker("question");
+const aoba = getCharacterForSpeaker("answer");
+const speeches = [
+	{ c: director, img: getCharacterPortrait("director", "neutral"), text: HOME_CHARACTERS.director, alt: "薬局長のイラスト", mod: "" },
+	{ c: aoba, img: getCharacterPortrait("aoba", "neutral"), text: HOME_CHARACTERS.aoba, alt: "青葉まことのイラスト", mod: "hp-speech--aoba" },
 ];
-const tagsByEntry = await getTermsForEntries("posts", tagEntryIds, "tag");
-
-const featuredTags = featuredPost
-	? (tagsByEntry.get(featuredPost.data.id) ?? []).map((t) => ({
-			slug: t.slug,
-			label: t.label,
-		}))
-	: [];
-
-const gridPostsWithTags = gridPosts.map((post) => ({
-	post,
-	tags: (tagsByEntry.get(post.data.id) ?? []).map((t) => ({
-		slug: t.slug,
-		label: t.label,
-	})),
-}));
-import { SITE } from "../utils/site-info";
-import { GUIDE_CONCERNS } from "../config/guide";
 ---
 
 <Base title={siteTitle} description={siteTagline}>
-	<header class="band intro">
-		<div class="frame home-intro">
-			<p class="eyebrow">{SITE.subCopy}</p>
-			<h1 class="intro__title home-intro__title">薬局のMEOを、<br />やさしく学ぶ。</h1>
-			{siteTagline && <p class="intro__lead home-intro__lead">{siteTagline}</p>}
-			<p class="home-intro__actions">
-				<a class="btn home-intro__primary" href="/posts/what-is-meo">MEOの基本から読む</a>
-				<a class="home-intro__secondary" href="/posts">記事の一覧を見る →</a>
-			</p>
-		</div>
-	</header>
-  <section class="band section" aria-label="ふたりと一緒に学ぶ">
-    <div class="frame home-characters">
-      <SpeechBubble speaker="question" expression="question" text="MEOが大事だという話はよく聞く。だが、うちの薬局で本当に患者さんは増えるのか？" />
-      <SpeechBubble speaker="answer" expression="explain" text="薬局によって答えは変わります。まずは今の情報と数字を一緒に確かめて、何から始めるかを決めましょう。" />
-      <p class="home-characters__link"><a href="/characters/">薬局長と青葉さんについて<span aria-hidden="true"> →</span></a></p>
-    </div>
-  </section>
-  <section class="band section" aria-labelledby="learning-path">
-    <div class="frame">
-      <h2 id="learning-path" class="home-path__title">「MEOって何？」から、自分の薬局でできることまで。</h2>
-      <p class="home-path__lead">この順番で読むと、仕組みから実際の作業、頼み方まで無理なくつながります。</p>
-      <ol class="home-path">
-        <li class="home-path__step">
-          <span class="home-path__num">1</span>
-          <h3>学ぶ</h3>
-          <p>Googleマップで薬局が見つかる仕組みと、MEOで整えること。</p>
-          <a href="/posts/what-is-meo">MEOとは？ →</a>
-        </li>
-        <li class="home-path__step">
-          <span class="home-path__num">2</span>
-          <h3>事例を知る</h3>
-          <p>ほかの業界や海外の取り組みと、数字を読むときの注意点。</p>
-          <a href="/posts/lessons-from-other-industries">ほかの業界に学ぶ →</a>
-        </li>
-        <li class="home-path__step">
-          <span class="home-path__num">3</span>
-          <h3>自分の薬局を確認する</h3>
-          <p>営業時間、写真、相談の案内。最初に見る10項目。</p>
-          <a href="/posts/first-checklist">10項目のチェック →</a>
-        </li>
-        <li class="home-path__step">
-          <span class="home-path__num">4</span>
-          <h3>続け方を選ぶ</h3>
-          <p>自分で行う、最初の整備を頼む、毎月の保守を頼む。</p>
-          <a href="/posts/outsourcing-maintenance">任せ方を比べる →</a>
-        </li>
-      </ol>
-      <p class="home-path__note">事例は支援会社などの公表資料です。表示・クリックと、実際の来店や売上を分けて説明します。</p>
-    </div>
-  </section>
-  <section class="band section" aria-labelledby="home-guide">
-    <div class="frame">
-      <h2 id="home-guide" class="home-path__title">悩みから記事を探す</h2>
-      <p class="home-path__lead">近い悩みを選ぶと、読む記事がまとまったページへ移動します。</p>
-      <ul class="home-guide">
-        {GUIDE_CONCERNS.map((c) => (
-          <li><a class="home-guide__link" href={`/guide#${c.id}`}>{c.concern}<span aria-hidden="true"> →</span></a></li>
-        ))}
-      </ul>
-      <p class="home-guide__all"><a href="/guide">悩みの一覧とサイトマップを見る<span aria-hidden="true"> →</span></a></p>
-    </div>
-  </section>
+	<div class="hp-root">
+		<section class="band hp-hero">
+			<div class="frame">
+				<div class="hp-hero__inner">
+					<p class="hp-hero__eyebrow">{SITE.subCopy}</p>
+					<h1 class="hp-hero__title">
+						<span>{HOME_HERO.titleAccent}</span>{HOME_HERO.titleRest}<br />{HOME_HERO.titleLine2}
+					</h1>
+					<p class="hp-hero__lede">
+						{HOME_HERO.ledeLines[0]}<br class="hp-br-pc" />{HOME_HERO.ledeLines[1]}
+					</p>
+					<div class="hp-hero__actions">
+						<a class="hp-btn" href={HOME_HERO.primary.href}>
+							{HOME_HERO.primary.label} <span aria-hidden="true">→</span>
+						</a>
+						<a class="hp-textlink" href={HOME_HERO.secondary.href}>
+							{HOME_HERO.secondary.label} <span aria-hidden="true">→</span>
+						</a>
+					</div>
+					<p class="hp-hero__editor">
+						<span>{HOME_HERO.editor}</span>
+						<a href={HOME_HERO.editorLink.href}>{HOME_HERO.editorLink.label} <span aria-hidden="true">→</span></a>
+					</p>
+				</div>
+			</div>
+		</section>
 
-	{
-		posts.length === 0 ? (
-			<section class="band section">
-				<div class="frame">
-					<div class="empty-state">
-						<h2 class="empty-state__title">記事は下書きで準備されています</h2>
-						<p class="empty-state__text">
-							管理画面から初期記事を確認できます。公開前に内容・出典を確認してください。
-						</p>
-						<div class="empty-state__actions">
-							<a href="/_emdash/admin/content/posts/new" class="btn">
-								管理画面を開く
-							</a>
-						</div>
+		<section class="band hp-section hp-chars" aria-labelledby="hp-chars-heading">
+			<div class="frame">
+				<h2 id="hp-chars-heading" class="hp-chars__heading">{HOME_CHARACTERS.heading}</h2>
+				<div class="hp-chars__row">
+					{
+						speeches.map((s) => (
+							<div class:list={["hp-speech", s.mod]}>
+								<img class="hp-speech__avatar" src={s.img} alt={s.alt} width="58" height="58" decoding="async" />
+								<div class="hp-speech__bubble">
+									<p class="hp-speech__speaker">
+										{s.c.display_name} <small>｜{s.c.title_label}</small>
+									</p>
+									<hr class="hp-speech__sep" />
+									<p class="hp-speech__quote">{s.text}</p>
+								</div>
+							</div>
+						))
+					}
+				</div>
+				<div class="hp-chars__foot">
+					<span>{HOME_CHARACTERS.note}</span>
+					<a href="/characters/">二人について <span aria-hidden="true">→</span></a>
+				</div>
+			</div>
+		</section>
+
+		<section class="band hp-section" aria-labelledby="hp-steps-heading">
+			<div class="frame">
+				<div class="hp-head">
+					<div>
+						<h2 id="hp-steps-heading">はじめての方へ</h2>
+						<p class="hp-head__sub">MEOの基本から、自分の薬局での判断まで。4つの記事で学べます。</p>
 					</div>
 				</div>
-			</section>
-		) : (
-			<>
-				{featuredPost && (
-					<section class="band section">
-						<div class="frame">
-							<PostCard
-								post={featuredPost}
-								tags={featuredTags}
-								variant="feature"
-								headingLevel={2}
-								priority
-							/>
-						</div>
-					</section>
-				)}
+				<div class="hp-steps" id="hp-steps" role="region" aria-label="4つの学習ステップ" tabindex="0">
+					{
+						HOME_STEPS.map((s) => (
+							<a class="hp-step" href={s.href}>
+								<span class="hp-step__no">{s.no}</span>
+								<h3>{s.title}</h3>
+								<p>{s.text}</p>
+								<span class="hp-step__jump">
+									{s.jump} <span aria-hidden="true">→</span>
+								</span>
+							</a>
+						))
+					}
+				</div>
+				<div class="hp-scroll">
+					<span>横にスライドして見る</span>
+					<div class="hp-scroll__arrows">
+						<button type="button" id="hp-prev" aria-label="前のステップ">‹</button>
+						<button type="button" id="hp-next" aria-label="次のステップ">›</button>
+					</div>
+				</div>
+			</div>
+		</section>
 
-				{gridPostsWithTags.length > 0 && (
-					<section class="band section" aria-labelledby="latest-posts">
-						<div class="frame">
-							<div class="section-head">
-								<h2 id="latest-posts" class="section-head__title">
-									まず読んでほしい記事
-								</h2>
-								{hasMorePosts && (
-									<a href="/posts" class="arrow-link">
-										すべて読む<span class="sr-only"> posts</span>
-										<svg
-											viewBox="0 0 24 24"
-											fill="none"
-											stroke="currentColor"
-											stroke-width="1.75"
-											stroke-linecap="round"
-											stroke-linejoin="round"
-											aria-hidden="true"
-										>
-											<path d="M5 12h14" />
-											<path d="m12 5 7 7-7 7" />
-										</svg>
-									</a>
-								)}
-							</div>
-							<div class="post-grid">
-								{gridPostsWithTags.map(({ post, tags }) => (
-									<PostCard
-										post={post}
-										tags={tags}
-										variant="card"
-										headingLevel={3}
-									/>
-								))}
-							</div>
+		{
+			featured.length > 0 && (
+				<section class="band hp-section" aria-labelledby="hp-featured-heading">
+					<div class="frame">
+						<div class="hp-head">
+							<h2 id="hp-featured-heading">まず読んでほしい記事</h2>
+							<a class="hp-textlink" href="/posts">
+								すべての記事 <span aria-hidden="true">→</span>
+							</a>
 						</div>
-					</section>
-				)}
-			</>
-		)
-	}
-	<section class="band section" aria-labelledby="home-contact">
-		<div class="frame home-contact" data-placement="home">
-			<h2 id="home-contact">自分の薬局に当てはめて考えたいときは</h2>
-			<p>何から始めればよいか、自分でできる範囲はどこまでか。相談内容がまとまっていなくても、サイト内のフォームから非公開で送れます。記事への質問や、取り上げてほしいテーマも受け付けています。</p>
-			<a class="home-contact__link" href="/contact?from=home">質問・相談する →</a>
-		</div>
-	</section>
+						<ul class="hp-featured">
+							{featured.map((f) => (
+								<li>
+									<a class="hp-featured__link" href={f.href}>
+										<span class="hp-featured__copy">
+											<span class="hp-featured__cat">{f.category}</span>
+											<span class="hp-featured__title">{f.title}</span>
+										</span>
+										<span class="hp-arrow" aria-hidden="true">→</span>
+									</a>
+								</li>
+							))}
+						</ul>
+					</div>
+				</section>
+			)
+		}
+
+		<section class="band hp-section" aria-labelledby="hp-topics-heading">
+			<div class="frame">
+				<div class="hp-head">
+					<h2 id="hp-topics-heading">知りたいことから探す</h2>
+					<a class="hp-textlink" href="/posts">
+						すべての記事 <span aria-hidden="true">→</span>
+					</a>
+				</div>
+				<div class="hp-topics">
+					{
+						HOME_TOPICS.map((t) => (
+							<a class="hp-topic" href={t.href}>
+								{t.label}
+								<span class="hp-arrow" aria-hidden="true">→</span>
+							</a>
+						))
+					}
+				</div>
+				<div class="hp-extra">
+					<span>{HOME_TOPICS_EXTRA.label}</span>
+					<a href={HOME_TOPICS_EXTRA.link.href}>
+						{HOME_TOPICS_EXTRA.link.label} <span aria-hidden="true">→</span>
+					</a>
+				</div>
+			</div>
+		</section>
+
+		<section class="band hp-consult" aria-labelledby="hp-consult-heading">
+			<div class="frame hp-consult__inner">
+				<div>
+					<h2 id="hp-consult-heading">{HOME_CONSULT.heading}</h2>
+					<p>{HOME_CONSULT.text}</p>
+				</div>
+				<a class="hp-btn" href={HOME_CONSULT.href}>
+					{HOME_CONSULT.label} <span aria-hidden="true">→</span>
+				</a>
+			</div>
+		</section>
+	</div>
 </Base>
 
+<script>
+	// スマホの学習ステップ：横スクロールの前後ボタン
+	const steps = document.getElementById("hp-steps");
+	const prev = document.getElementById("hp-prev") as HTMLButtonElement | null;
+	const next = document.getElementById("hp-next") as HTMLButtonElement | null;
+	if (steps && prev && next) {
+		const sync = () => {
+			prev.disabled = steps.scrollLeft < 2;
+			next.disabled = steps.scrollLeft + steps.clientWidth >= steps.scrollWidth - 2;
+		};
+		const shift = (dir: number) => {
+			const first = steps.firstElementChild as HTMLElement | null;
+			const width = (first?.getBoundingClientRect().width ?? 0) + 10;
+			const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+			steps.scrollBy({ left: dir * width, behavior: reduce ? "instant" : "smooth" });
+		};
+		prev.addEventListener("click", () => shift(-1));
+		next.addEventListener("click", () => shift(1));
+		steps.addEventListener("scroll", sync, { passive: true });
+		window.addEventListener("resize", sync);
+		sync();
+	}
+</script>
+
+<style is:global>
+	/* トップページだけ、確定デザインの配色に合わせる（他ページは現状のまま） */
+	:root:has(.hp-root) {
+		--color-bg: light-dark(#f5f5f0, #0a0a0a);
+		--color-border: light-dark(#d5d9d0, #262626);
+		--color-border-strong: light-dark(#c3c9bf, #3a3a3a);
+	}
+	:root:has(.hp-root) .site-header {
+		background: light-dark(#fcfcf9, #0a0a0a);
+	}
+</style>
+
 <style>
-	.home-characters { max-width: min(100%, 48rem); margin-inline: auto; }
-	.home-characters__link { font-size: .9rem; text-align: right; line-height: 1.8; }
-	.home-characters__link a { text-underline-offset: .2em; }
-
-	.home-intro {
-		max-width: 46rem;
+	.hp-root {
+		--hp-hero: light-dark(#eeefe8, #121512);
+		--hp-green: light-dark(#245b4d, #8ecdbb);
+		--hp-green-dark: light-dark(#1a493d, #ace1d2);
+		--hp-ink: light-dark(#222824, #ededed);
+		--hp-sub: light-dark(#5a625b, #a3a3a3);
+		--hp-line: light-dark(#d5d9d0, #2a2f2b);
+		--hp-paper: light-dark(#fcfcf9, #141614);
+		--hp-pale: light-dark(#e5ece5, #16231f);
+		--hp-pale-line: light-dark(#ccd8cb, #2b3d36);
+		color: var(--hp-ink);
+	}
+	.hp-root a {
+		text-decoration: none;
+	}
+	.hp-root h2 {
+		font-size: 1.5625rem;
+		line-height: 1.5;
+		letter-spacing: -0.035em;
+	}
+	.hp-root h3 {
+		font-size: 1.125rem;
+		line-height: 1.55;
+		letter-spacing: -0.02em;
 	}
 
-	.home-intro__title {
-		font-size: clamp(2.25rem, 1.6rem + 3.2vw, 3.75rem);
-		line-height: 1.2;
-		margin-top: .5rem;
+	/* ボタン・テキストリンク */
+	.hp-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 1rem;
+		min-height: 47px;
+		padding: 11px 20px;
+		border-radius: 3px;
+		background: var(--hp-green);
+		color: light-dark(#fff, #0a0a0a);
+		font-size: 0.875rem;
+		font-weight: 700;
+		white-space: nowrap;
+	}
+	.hp-btn:hover {
+		background: var(--hp-green-dark);
+		color: light-dark(#fff, #0a0a0a);
+	}
+	.hp-textlink {
+		font-size: 0.875rem;
+		font-weight: 700;
+		color: var(--hp-green);
+		white-space: nowrap;
+	}
+	.hp-textlink:hover {
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+	.hp-arrow {
+		color: var(--hp-green);
+		font-weight: 600;
+		flex-shrink: 0;
 	}
 
-	.home-intro__lead {
-		font-size: clamp(1rem, .95rem + .3vw, 1.125rem);
-		line-height: 1.9;
-		margin-top: 1.25rem;
+	/* ファーストビュー：全体を中央に置き、文字とボタンの左端をそろえる */
+	.hp-hero {
+		background: var(--hp-hero);
 	}
-
-	.home-intro__actions {
+	.hp-hero__inner {
+		max-width: 830px;
+		margin-inline: auto;
+		padding-block: 36px 25px;
+	}
+	.hp-hero__eyebrow {
+		margin-bottom: 12px;
+		font-size: 0.8125rem;
+		font-weight: 700;
+		color: var(--hp-green);
+		line-height: 1.65;
+	}
+	.hp-hero__title {
+		font-size: clamp(36px, 4.1vw, 52px);
+		line-height: 1.24;
+		letter-spacing: -0.065em;
+		font-weight: 850;
+		word-break: keep-all;
+	}
+	.hp-hero__title span {
+		color: var(--hp-green);
+	}
+	.hp-hero__lede {
+		max-width: 760px;
+		margin-top: 15px;
+		font-size: 1rem;
+		line-height: 1.85;
+		color: var(--hp-sub);
+	}
+	.hp-hero__actions {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 1rem 1.5rem;
-		margin-top: 2rem;
+		gap: 23px;
+		margin-top: 18px;
 	}
-
-	.home-intro__primary {
-		min-height: 3rem;
-		padding-inline: 1.75rem;
-		font-size: 1.0625rem;
-	}
-
-	.home-intro__secondary {
-		display: inline-flex;
-		align-items: center;
-		min-height: 2.75rem;
-		font-weight: 600;
-		color: var(--color-text-secondary);
-	}
-
-	.home-path__title {
-		font-size: clamp(1.375rem, 1.2rem + .8vw, 1.75rem);
-		line-height: 1.5;
-	}
-
-	.home-path__lead {
-		margin-top: .5rem;
-		line-height: 1.85;
-		color: var(--color-text-secondary);
-	}
-
-	.home-path {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-		gap: 1rem;
-		margin-top: 1.75rem;
-		list-style: none;
-		padding: 0;
-	}
-
-	.home-path__step {
-		position: relative;
-		padding: 1.25rem;
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-xl);
-		background: var(--color-surface);
-		display: grid;
-		gap: .4rem;
-		align-content: start;
-	}
-
-	.home-path__step h3 {
-		font-size: 1.0625rem;
-	}
-
-	.home-path__step p {
-		line-height: 1.75;
-		color: var(--color-text-secondary);
-		font-size: .9375rem;
-	}
-
-	.home-path__step a {
-		display: inline-flex;
-		align-items: center;
-		min-height: 2.5rem;
-		font-weight: 600;
-		color: var(--color-brand);
-	}
-
-	.home-path__num {
-		display: inline-grid;
-		place-items: center;
-		width: 1.75rem;
-		height: 1.75rem;
-		border-radius: 999px;
-		background: var(--color-brand);
-		color: var(--color-on-brand);
-		font-size: .875rem;
-		font-weight: 700;
-	}
-
-	.home-path__note {
-		margin-top: 1.25rem;
-		font-size: var(--font-size-sm);
+	.hp-hero__editor {
+		margin-top: 19px;
+		padding-top: 12px;
+		border-top: 1px solid var(--hp-line);
+		font-size: 0.75rem;
 		line-height: 1.8;
-		color: var(--color-muted);
+		color: var(--hp-sub);
+	}
+	.hp-hero__editor a {
+		display: inline-block;
+		margin-left: 8px;
+		font-weight: 700;
+		color: var(--hp-green);
+		white-space: nowrap;
 	}
 
-	.home-contact {
-		max-width: 46rem;
+	/* セクション共通 */
+	.hp-section {
+		padding-block: 30px;
+	}
+	.hp-head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 12px;
+		margin-bottom: 15px;
+	}
+	.hp-head__sub {
+		margin-top: 4px;
+		font-size: 0.8125rem;
+		color: var(--hp-sub);
 	}
 
-	.home-contact h2 {
-		font-size: clamp(1.25rem, 1.1rem + .6vw, 1.5rem);
+	/* 薬局長と青葉の会話 */
+	.hp-chars {
+		padding-block: 23px 20px;
+	}
+	.hp-root .hp-chars__heading {
+		margin-bottom: 12px;
+		font-size: 1.25rem;
+		letter-spacing: -0.025em;
+	}
+	.hp-chars__row {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 24px;
+		align-items: stretch;
+	}
+	.hp-speech {
+		display: grid;
+		grid-template-columns: 58px minmax(0, 1fr);
+		gap: 12px;
+		align-items: start;
+		height: 100%;
+	}
+	.hp-speech__avatar {
+		width: 58px;
+		height: 58px;
+		object-fit: cover;
+		border: 1px solid light-dark(#c9d2c4, #2b3d36);
+		border-radius: 50%;
+		background: var(--hp-paper);
+	}
+	.hp-speech__bubble {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+		min-height: 99px;
+		padding: 12px 15px;
+		border: 1px solid var(--hp-line);
+		border-radius: 5px;
+		background: var(--hp-paper);
+		font-size: 0.875rem;
+	}
+	.hp-speech--aoba .hp-speech__bubble {
+		background: var(--hp-pale);
+		border-color: var(--hp-pale-line);
+	}
+	.hp-speech__speaker {
+		font-size: 0.8125rem;
+		font-weight: 800;
+	}
+	.hp-speech__speaker small {
+		margin-left: 7px;
+		font-size: 0.6875rem;
+		font-weight: 400;
+		color: var(--hp-sub);
+	}
+	.hp-speech__sep {
+		width: 100%;
+		margin: 8px 0;
+		border: 0;
+		border-top: 1px solid var(--hp-line);
+	}
+	.hp-speech__quote {
+		flex: 1;
+		line-height: 1.7;
+	}
+	.hp-chars__foot {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		align-items: center;
+		gap: 12px;
+		margin-top: 10px;
+		font-size: 0.6875rem;
+		color: var(--hp-sub);
+	}
+	.hp-chars__foot a {
+		font-size: 0.75rem;
+		font-weight: 700;
+		color: var(--hp-green);
+	}
+
+	/* 学習ステップ */
+	.hp-steps {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 13px;
+	}
+	.hp-step {
+		display: flex;
+		flex-direction: column;
+		min-height: 171px;
+		padding: 16px;
+		border: 1px solid var(--hp-line);
+		border-top: 3px solid var(--hp-green);
+		border-radius: 2px;
+		background: var(--hp-paper);
+		color: inherit;
+		transition: background 0.15s;
+	}
+	.hp-step:hover {
+		background: var(--hp-pale);
+	}
+	.hp-step__no {
+		margin-bottom: 7px;
+		font-size: 0.6875rem;
+		font-weight: 800;
+		letter-spacing: 0.12em;
+		color: var(--hp-green);
+	}
+	.hp-step p {
+		margin-top: 7px;
+		font-size: 0.8125rem;
+		line-height: 1.7;
+		color: var(--hp-sub);
+	}
+	.hp-step__jump {
+		margin-top: auto;
+		padding-top: 13px;
+		font-size: 0.8125rem;
+		font-weight: 750;
+		line-height: 1.4;
+		color: var(--hp-green);
+	}
+	.hp-scroll {
+		display: none;
+	}
+
+	/* まず読んでほしい記事 */
+	.hp-featured {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		column-gap: 32px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		border-top: 1px solid var(--hp-line);
+	}
+	.hp-featured li {
+		min-width: 0;
+		border-bottom: 1px solid var(--hp-line);
+	}
+	.hp-featured__link {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 16px;
+		height: 100%;
+		min-height: 86px;
+		padding: 13px 6px 13px 0;
+		color: inherit;
+		transition: background 0.15s;
+	}
+	.hp-featured__link:hover {
+		background: var(--hp-paper);
+		color: var(--hp-green);
+	}
+	.hp-featured__copy {
+		display: flex;
+		flex-direction: column;
+		gap: 3px;
+		min-width: 0;
+	}
+	.hp-featured__cat {
+		font-size: 0.6875rem;
+		font-weight: 700;
+		letter-spacing: 0.02em;
+		color: var(--hp-green);
+	}
+	.hp-featured__title {
+		font-size: 1.0625rem;
+		font-weight: 700;
+		line-height: 1.55;
+		overflow-wrap: anywhere;
+	}
+	.hp-featured__link .hp-arrow {
+		font-size: 1.0625rem;
+	}
+
+	/* 知りたいことから探す */
+	.hp-topics {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 9px 12px;
+	}
+	.hp-topic {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+		min-height: 59px;
+		padding: 13px 15px;
+		border: 1px solid var(--hp-line);
+		border-radius: 3px;
+		color: inherit;
+		font-size: 0.9375rem;
+		font-weight: 650;
 		line-height: 1.5;
 	}
-
-	.home-contact p {
-		margin-top: .5rem;
-		line-height: 1.85;
-		color: var(--color-text-secondary);
+	.hp-topic:hover {
+		background: var(--hp-paper);
+		color: var(--hp-green);
 	}
-
-	.home-contact__link {
-		display: inline-flex;
+	.hp-extra {
+		display: flex;
 		align-items: center;
-		min-height: 2.75rem;
-		margin-top: .5rem;
-		font-weight: 600;
-		color: var(--color-brand);
+		justify-content: space-between;
+		gap: 15px;
+		margin-top: 15px;
+		padding-top: 12px;
+		border-top: 1px dashed var(--hp-line);
+		font-size: 0.8125rem;
+		color: var(--hp-sub);
+	}
+	.hp-extra a {
+		font-weight: 650;
+		color: var(--hp-green);
 	}
 
-	.home-guide {
-		list-style: none;
-		margin-top: 1.25rem;
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-		gap: 0.5rem 1rem;
+	/* 相談 */
+	.hp-consult {
+		background: var(--hp-hero);
 	}
-	.home-guide__link {
-		display: block;
-		padding: 0.75rem 1rem;
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-lg);
-		background: var(--color-surface);
-		color: var(--color-text);
-		text-decoration: none;
-		line-height: 1.6;
+	.hp-consult__inner {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 26px;
+		padding-block: 24px 25px;
 	}
-	.home-guide__link:hover {
-		border-color: var(--color-brand);
-		color: var(--color-brand);
+	.hp-consult h2 {
+		font-size: 1.3125rem;
 	}
-	.home-guide__all {
-		margin-top: 1rem;
-		font-weight: 600;
+	.hp-consult p {
+		margin-top: 5px;
+		font-size: 0.875rem;
+		color: var(--hp-sub);
+	}
+
+	.hp-root a:focus-visible,
+	.hp-root button:focus-visible,
+	.hp-steps:focus-visible {
+		outline: 3px solid light-dark(#688c77, #8ecdbb);
+		outline-offset: 4px;
+	}
+
+	@media (max-width: 940px) {
+		.hp-step {
+			padding: 12px;
+		}
+		.hp-step h3 {
+			font-size: 1rem;
+		}
+	}
+
+	/* スマートフォン */
+	@media (max-width: 700px) {
+		.hp-br-pc {
+			display: none;
+		}
+		.hp-hero__inner {
+			padding-block: 24px 18px;
+		}
+		.hp-hero__eyebrow {
+			margin-bottom: 10px;
+			font-size: 0.6875rem;
+		}
+		.hp-hero__title {
+			font-size: clamp(31px, 9.3vw, 39px);
+			line-height: 1.28;
+		}
+		.hp-hero__lede {
+			margin-top: 12px;
+			font-size: 0.875rem;
+		}
+		.hp-hero__actions {
+			gap: 12px;
+			margin-top: 15px;
+		}
+		.hp-btn {
+			min-height: 44px;
+			padding: 9px 14px;
+			font-size: 0.8125rem;
+		}
+		.hp-hero__actions .hp-textlink {
+			font-size: 0.75rem;
+		}
+		.hp-hero__editor {
+			margin-top: 15px;
+			padding-top: 9px;
+			font-size: 0.6875rem;
+		}
+		.hp-hero__editor a {
+			display: block;
+			margin: 2px 0 0;
+			font-size: 0.6875rem;
+		}
+
+		.hp-section {
+			padding-block: 22px;
+		}
+		.hp-head {
+			align-items: center;
+			margin-bottom: 12px;
+		}
+		.hp-root .hp-head h2 {
+			font-size: 1.25rem;
+		}
+		.hp-head__sub {
+			font-size: 0.75rem;
+			line-height: 1.6;
+		}
+
+		.hp-chars {
+			padding-block: 18px 16px;
+		}
+		.hp-root .hp-chars__heading {
+			margin-bottom: 10px;
+			font-size: 1.0625rem;
+		}
+		.hp-chars__row {
+			grid-template-columns: 1fr;
+			gap: 9px;
+		}
+		.hp-speech {
+			grid-template-columns: 43px minmax(0, 1fr);
+			gap: 9px;
+		}
+		.hp-speech__avatar {
+			width: 43px;
+			height: 43px;
+		}
+		.hp-speech__bubble {
+			min-height: 0;
+			padding: 9px 11px;
+		}
+		.hp-speech__speaker {
+			font-size: 0.75rem;
+		}
+		.hp-speech__speaker small {
+			margin-left: 5px;
+			font-size: 0.625rem;
+		}
+		.hp-speech__sep {
+			margin: 6px 0;
+		}
+		.hp-chars__foot {
+			justify-content: space-between;
+			gap: 5px;
+			margin-top: 8px;
+			font-size: 0.625rem;
+		}
+		.hp-chars__foot a {
+			font-size: 0.6875rem;
+		}
+
+		/* 学習ステップは横スクロール */
+		.hp-steps {
+			display: flex;
+			gap: 10px;
+			overflow-x: auto;
+			scroll-snap-type: x mandatory;
+			scrollbar-width: thin;
+			scrollbar-color: #b1c0b6 transparent;
+			overscroll-behavior-inline: contain;
+			padding: 0 var(--frame-padding) 7px 0;
+			margin-right: calc(-1 * var(--frame-padding));
+		}
+		.hp-step {
+			flex: 0 0 77%;
+			min-height: 147px;
+			padding: 12px 14px;
+			scroll-snap-align: start;
+		}
+		.hp-step h3 {
+			font-size: 1.0625rem;
+		}
+		.hp-step__jump {
+			padding-top: 9px;
+		}
+		.hp-scroll {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 12px;
+			margin-top: 5px;
+			font-size: 0.6875rem;
+			color: var(--hp-sub);
+		}
+		.hp-scroll__arrows {
+			display: flex;
+			gap: 7px;
+		}
+		.hp-scroll button {
+			width: 36px;
+			height: 36px;
+			border: 1px solid var(--hp-line);
+			border-radius: 3px;
+			background: var(--hp-paper);
+			color: var(--hp-green);
+			font-size: 20px;
+			line-height: 1;
+			cursor: pointer;
+		}
+		.hp-scroll button:disabled {
+			opacity: 0.38;
+			cursor: default;
+		}
+
+		/* 記事タイトルのコンパクトな一覧 */
+		.hp-featured {
+			grid-template-columns: 1fr;
+		}
+		.hp-featured__link {
+			min-height: 64px;
+			gap: 12px;
+			padding: 10px 3px 10px 0;
+		}
+		.hp-featured__copy {
+			gap: 2px;
+		}
+		.hp-featured__title {
+			font-size: 0.9375rem;
+			line-height: 1.6;
+		}
+
+		/* テーマ別は3列×2段 */
+		.hp-topics {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: 7px;
+		}
+		.hp-topic {
+			flex-direction: column;
+			justify-content: center;
+			gap: 4px;
+			min-height: 62px;
+			padding: 8px 3px;
+			background: var(--hp-paper);
+			font-size: 0.8125rem;
+			text-align: center;
+		}
+		.hp-topic .hp-arrow {
+			font-size: 0.75rem;
+		}
+		.hp-extra {
+			display: block;
+			margin-top: 12px;
+			padding-top: 9px;
+			font-size: 0.75rem;
+		}
+		.hp-extra a {
+			display: inline-block;
+			margin-left: 7px;
+		}
+
+		.hp-consult__inner {
+			display: block;
+			padding-block: 19px 20px;
+		}
+		.hp-consult h2 {
+			font-size: 1.1875rem;
+		}
+		.hp-consult p {
+			margin-top: 6px;
+			font-size: 0.8125rem;
+		}
+		.hp-consult .hp-btn {
+			margin-top: 13px;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.hp-step,
+		.hp-featured__link {
+			transition: none;
+		}
 	}
 </style>

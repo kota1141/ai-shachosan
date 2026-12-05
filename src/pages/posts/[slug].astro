@@ -2,7 +2,6 @@
 import {
 	getEmDashEntry,
 	getEmDashCollection,
-	getTermsForEntries,
 	getSeoMeta,
 	decodeSlug,
 	getSiteSettings,
@@ -11,7 +10,7 @@ import { Image, PortableText, WidgetArea } from "emdash/ui";
 
 import Base from "../../layouts/Base.astro";
 import Byline from "../../components/Byline.astro";
-import PostCard from "../../components/PostCard.astro";
+import { getTheme, themeForPost } from "../../config/themes";
 import { formatDate } from "../../utils/locale";
 import { getReadingTime } from "../../utils/reading-time";
 import { resolveBlogSiteIdentity } from "../../utils/site-identity";
@@ -73,29 +72,33 @@ const readingTime = getReadingTime(post.data.content);
 // no extra query needed.
 const tags = post.data.terms?.tag ?? [];
 
-// Fetch a few extra recent posts in case the current post is among them.
-const { entries: recentPosts, cacheHint: recentPostsCacheHint } =
-	await getEmDashCollection("posts", {
-		orderBy: { published_at: "desc" },
-		limit: 4,
-	});
-if (Astro.cache?.enabled) Astro.cache.set(recentPostsCacheHint);
-const otherPosts = recentPosts.filter((p) => p.id !== post.id).slice(0, 3);
+// テーマ（パンくず用）：カテゴリから「記事を探す」のテーマに読み替える
+const categorySlugs = (post.data.terms?.category ?? []).map((t) => t.slug);
+const themeId = themeForPost(slug, categorySlugs);
+const theme = themeId ? getTheme(themeId) : null;
 
-// Single batched query for related-posts tags, rather than one
-// getEntryTerms() call per related post.
-const otherTagsByEntry = await getTermsForEntries(
-	"posts",
-	otherPosts.map((p) => p.data.id),
-	"tag",
-);
-const otherPostsWithTags = otherPosts.map((p) => ({
-	post: p,
-	tags: (otherTagsByEntry.get(p.data.id) ?? []).map((t) => ({
-		slug: t.slug,
-		label: t.label,
-	})),
-}));
+// 関連記事：本文の最後に「次に読む」があれば、ページ側では繰り返さない。
+// 本文にない記事だけ、related_slugs から表示する。
+const bodyHasNext = JSON.stringify(post.data.content ?? []).includes("次に読む");
+const rawRelated = (post.data as { related_slugs?: unknown }).related_slugs;
+const relatedSlugs: string[] = Array.isArray(rawRelated)
+	? (rawRelated as unknown[]).filter((v): v is string => typeof v === "string")
+	: [];
+let relatedPosts: { slug: string; title: string; excerpt: string }[] = [];
+if (!bodyHasNext && relatedSlugs.length > 0) {
+	const { entries: all, cacheHint: allHint } = await getEmDashCollection("posts", {
+		orderBy: { published_at: "desc" },
+		limit: 100,
+	});
+	if (Astro.cache?.enabled) Astro.cache.set(allHint);
+	const bySlug = new Map(all.map((p) => [p.id, p]));
+	relatedPosts = relatedSlugs
+		.filter((s) => s !== slug)
+		.map((s) => bySlug.get(s))
+		.filter((p) => p !== undefined)
+		.slice(0, 3)
+		.map((p) => ({ slug: p.id, title: p.data.title, excerpt: p.data.excerpt ?? "" }));
+}
 
 const publishedAt = post.data.publishedAt ?? null;
 const publishDate = publishedAt ? formatDate(publishedAt, "long") : null;
@@ -127,24 +130,19 @@ const hasHeadings = (post.data.content ?? []).some(
 		<header class="intro post-header">
 			<div class="frame">
 				<div class="post-header__inner">
-					<a href="/posts" class="arrow-link back-link">
-						<svg
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="1.75"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							aria-hidden="true"
-						>
-							<path d="M19 12H5"></path>
-							<path d="m12 19-7-7 7-7"></path>
-						</svg>
-						記事一覧
-					</a>
+					<nav class="crumbs" aria-label="パンくずリスト">
+						<ol>
+							<li><a href="/posts">記事を探す</a></li>
+							{theme && (
+								<li>
+									<a href={`/posts?theme=${theme.id}`}>{theme.label}</a>
+								</li>
+							)}
+						</ol>
+					</nav>
 					{
 						tags.length > 0 && (
-							<ul class="chips post-header__tags" aria-label="Tags">
+							<ul class="chips post-header__tags" aria-label="タグ">
 								{tags.map((t) => (
 									<li>
 										<a href={`/tag/${t.slug}`} class="chip">
@@ -208,8 +206,8 @@ const hasHeadings = (post.data.content ?? []).some(
 						<PortableText value={post.data.content} />
 					</div>
 					<aside class="post-contact" aria-labelledby="post-contact-title" data-placement="article_end">
-						<p id="post-contact-title" class="post-contact__title">この記事や、自分の薬局について聞いてみる</p>
-						<p>記事で分かりにくかったところや、取り上げてほしいテーマ、自分の薬局に当てはめたときの相談を、サイト内のフォームから非公開で送れます。</p>
+						<p id="post-contact-title" class="post-contact__title">この記事について、聞いてみる</p>
+						<p>分かりにくかったところや、自分の薬局に当てはめたときのことを、フォームから非公開で送れます。</p>
 						<div class="post-contact__links">
 							<a class="post-contact__link" href={`/contact?type=question&article=${encodeURIComponent(slug)}&from=article_end`}>この記事について質問する →</a>
 							<a class="post-contact__link" href={`/contact?type=consultation&article=${encodeURIComponent(slug)}&from=article_end`}>自分の薬局について相談する →</a>
@@ -238,39 +236,20 @@ const hasHeadings = (post.data.content ?? []).some(
 	</article>
 
 	{
-		otherPostsWithTags.length > 0 && (
+		relatedPosts.length > 0 && (
 			<section class="band section" aria-labelledby="continue-reading">
 				<div class="frame related">
-					<div class="section-head">
-						<h2 id="continue-reading" class="section-head__title">
-							次に読む
-						</h2>
-						<a href="/posts" class="arrow-link">
-							記事一覧
-							<svg
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="1.75"
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								aria-hidden="true"
-							>
-								<path d="M5 12h14" />
-								<path d="m12 5 7 7-7 7" />
-							</svg>
-						</a>
-					</div>
-					<div class="post-grid">
-						{otherPostsWithTags.map(({ post: p, tags: postTags }) => (
-							<PostCard
-								post={p}
-								tags={postTags}
-								variant="card"
-								headingLevel={3}
-							/>
+					<h2 id="continue-reading" class="related__title">次に読む</h2>
+					<ul class="related__list">
+						{relatedPosts.map((r) => (
+							<li>
+								<a href={`/posts/${r.slug}`}>
+									<span class="related__item-title">{r.title}</span>
+									{r.excerpt && <span class="related__excerpt">{r.excerpt}</span>}
+								</a>
+							</li>
 						))}
-					</div>
+					</ul>
 				</div>
 			</section>
 		)
@@ -361,16 +340,31 @@ const hasHeadings = (post.data.content ?? []).some(
 		max-width: 26ch;
 	}
 
-	.back-link {
-		margin-block-end: clamp(2rem, 1.5rem + 2vw, 3rem);
+	/* パンくず：記事を探す / テーマ */
+	.crumbs {
+		margin-block-end: clamp(1.25rem, 1rem + 1.5vw, 2rem);
+		font-size: 0.8125rem;
 	}
-
-	.back-link:hover svg {
-		translate: -2px 0;
+	.crumbs ol {
+		list-style: none;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 0;
 	}
-
-	.back-link:hover svg:dir(rtl) {
-		translate: 2px 0;
+	.crumbs li + li::before {
+		content: "/";
+		margin-inline: 0.6rem;
+		color: var(--color-muted);
+	}
+	.crumbs a {
+		color: var(--color-text-secondary);
+		font-weight: 600;
+		text-decoration: none;
+	}
+	.crumbs a:hover {
+		color: var(--color-brand);
+		text-decoration: underline;
+		text-underline-offset: 3px;
 	}
 
 	.post-header__tags {
@@ -400,11 +394,13 @@ const hasHeadings = (post.data.content ?? []).some(
 	}
 
 	.post-contact {
-		margin-top: 3rem;
-		padding: 1.25rem 1.5rem;
+		margin-top: 2.5rem;
+		padding: 1rem 1.25rem;
 		border: 1px solid var(--color-border);
-		border-radius: var(--radius-xl);
+		border-top: 3px solid var(--color-brand);
+		border-radius: 3px;
 		background: var(--color-surface);
+		font-size: 0.9375rem;
 		line-height: 1.8;
 	}
 
@@ -989,20 +985,36 @@ const hasHeadings = (post.data.content ?? []).some(
 		font-variant-numeric: tabular-nums;
 	}
 
-	/* 次に読む */
+	/* 次に読む（本文に「次に読む」がない記事だけ） */
 	.related {
-		container-type: inline-size;
+		max-width: 52rem;
 	}
-
-	.related .post-grid {
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+	.related__title {
+		margin-bottom: 0.75rem;
+		font-size: 1.25rem;
 	}
-
-	/* At two columns the third card would sit alone on its own row */
-	@container (min-width: 31.5rem) and (max-width: 47.99rem) {
-		.related .post-grid > :global(:nth-child(3)) {
-			display: none;
-		}
+	.related__list {
+		list-style: none;
+		border-top: 1px solid var(--color-border);
+	}
+	.related__list a {
+		display: grid;
+		gap: 0.2rem;
+		padding-block: 0.85rem;
+		border-bottom: 1px solid var(--color-border);
+		color: var(--color-text);
+		text-decoration: none;
+	}
+	.related__item-title {
+		font-weight: 700;
+	}
+	.related__list a:hover .related__item-title {
+		color: var(--color-brand);
+		text-decoration: underline;
+	}
+	.related__excerpt {
+		font-size: 0.875rem;
+		color: var(--color-text-secondary);
 	}
 
 	@media (min-width: 1100px) {

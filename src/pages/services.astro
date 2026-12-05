@@ -1,336 +1,412 @@
 ---
 import { getEmDashEntry } from "emdash";
 import Base from "../layouts/Base.astro";
-import ContactActions from "../components/ContactActions.astro";
 import { OPERATOR } from "../utils/site-info";
 
 // 小川薬局の記事は公開されたときだけリンクする（下書きのあいだは404になるため）
 const { entry: ogawa } = await getEmDashEntry("posts", "ogawa-practice");
 
+const CONSULT_HREF = "/contact?type=consultation&from=services";
+
+// 「こんなとき」と「3つの支援」は同じ順番で対応させる
+const situations = [
+	{ text: "何から始めればよいか分からない", to: "初期整備", no: "01" },
+	{ text: "情報の更新や口コミへの返信が続かない", to: "継続保守", no: "02" },
+	{ text: "Googleマップから、ホームページや相談に進んでもらいにくい", to: "相談導線の改善", no: "03" },
+];
+
+// 提供範囲は現行の内容から変えない（新しい作業・条件を足さない）
 const services = [
 	{
 		no: "01",
 		name: "初期整備",
-		lead: "今の掲載内容を点検し、最初に整えるところをまとめて直します。",
+		target: "まだ掲載を整えていない、または何年も見直していない薬局",
 		items: [
+			"今の掲載内容の点検",
 			"店舗情報・カテゴリの確認",
 			"写真と相談への案内の整理",
 			"口コミ依頼の方法づくり",
 			"現状の数字の記録",
 		],
-		note: "成果物：改善項目と変更内容の一覧、今後の運用手順。",
+		check: "成果物：改善項目と変更内容の一覧、今後の運用手順。",
 	},
 	{
 		no: "02",
 		name: "継続保守",
-		lead: "整えた情報を、薬局の予定や変化に合わせて保ちます。",
+		target: "整えた情報を、予定や変化に合わせて保ちたい薬局",
 		items: [
 			"営業時間などの変更対応",
 			"掲載情報の定期確認",
 			"口コミ返信の下書き",
 			"定期的な数字の確認",
 		],
-		note: "作業回数・対応時間・追加費用の範囲は契約前に明確にします。",
+		check: "作業回数・対応時間・追加費用の範囲は、契約前に明確にします。",
 	},
 	{
 		no: "03",
 		name: "相談導線の改善",
-		lead: "見つけた人が、迷わず相談までたどり着けるようにします。",
+		target: "見つけてもらった後、相談や予約まで進んでもらいたい薬局",
 		items: [
-			"Googleマップからホームページへの流れ",
-			"ホームページから相談予約までの流れ",
+			"Googleマップからホームページへの流れの点検",
+			"ホームページから相談予約までの流れの点検",
 			"分かりにくい案内の見直し",
 		],
-		note: "順位や売上を保証する商品ではありません。",
+		check: "順位や売上を保証するものではありません。",
 	},
 ];
 
 const steps = [
-	{ title: "フォームまたはメールで今の状況を送る", text: "相談内容がまとまっていなくても大丈夫です。" },
+	{ title: "フォームで今の状況を送る", text: "相談内容がまとまっていなくても構いません。" },
 	{ title: "内容を確認して返信", text: "分からないところは、返信で確認します。" },
-	{ title: "必要な支援の範囲を整理", text: "自分でできること、任せたいことを一緒に分けます。" },
-	{ title: "作業内容と条件を確認", text: "作業回数・対応時間・費用の範囲を確認してから、依頼するかを決めます。" },
+	{ title: "必要な作業を整理", text: "自分でできること、任せたいことを分けます。" },
+	{ title: "条件を確認して、依頼するかを判断", text: "作業内容・費用・契約条件を確認してから決めます。" },
+];
+
+const faqs = [
+	{
+		q: "費用はいくらですか？",
+		a: "料金と契約条件は現在設計中です。必要な範囲を確認したうえで、作業内容・費用・契約条件を依頼前にご案内します。",
+	},
+	{
+		q: "検索順位や来局数は保証されますか？",
+		a: "保証しません。Googleマップの表示順は、Google側の仕組みや周辺の状況にも左右されます。変えられるところを整え、数字で確かめていきます。",
+	},
+	{
+		q: "依頼するか決めていなくても相談できますか？",
+		a: "できます。どの支援が合うか分からない段階でも、状況を伺い、自分でできることと任せたいことを一緒に整理します。",
+	},
 ];
 ---
 
-<Base title="初期整備・保守のご案内" description="薬局のMEOをどこまで自分で行い、どこを任せるか整理します。">
-	<header class="band intro">
+<Base
+	title="支援内容"
+	description="Googleマップの情報を整えるところから、日々の運用、ホームページを通じた相談の案内まで。薬局の状況に合わせて、必要な範囲を一緒に整理します。"
+	analytics={{ pageType: "services", path: "/services", title: "支援内容" }}
+>
+	<header class="band pg-intro">
 		<div class="frame">
-			<p class="eyebrow">薬局のMEO支援</p>
-			<h1 class="intro__title svc-title">整えるところから、<br />続けるところまで。</h1>
-			<p class="intro__lead svc-lead">必要な範囲を決めてから、依頼する。料金と契約条件は現在設計中です。</p>
+			<div class="pg-intro__inner">
+				<h1 class="pg-intro__title">薬局のMEO支援の内容</h1>
+				<p class="pg-intro__lead">
+					Googleマップの情報を整えるところから、日々の運用、ホームページを通じた相談の案内まで。薬局の状況に合わせて、必要な範囲を一緒に整理します。
+				</p>
+				<p class="pg-intro__aside">
+					<a href={CONSULT_HREF}>支援について相談する <span aria-hidden="true">→</span></a>
+				</p>
+			</div>
 		</div>
 	</header>
 
-	<section class="band section" aria-labelledby="svc-list-title">
-		<div class="frame">
-			<h2 id="svc-list-title" class="sr-only">支援の種類</h2>
-			<ol class="svc-grid">
-				{services.map((s) => (
-					<li class="svc-card">
-						<p class="svc-card__no" aria-hidden="true">{s.no}</p>
-						<h3 class="svc-card__name">{s.name}</h3>
-						<p class="svc-card__lead">{s.lead}</p>
-						<p class="svc-card__label">主な内容</p>
-						<ul class="svc-card__items">
-							{s.items.map((item) => <li>{item}</li>)}
-						</ul>
-						<p class="svc-card__note">{s.note}</p>
-					</li>
-				))}
-			</ol>
-			<p class="svc-compare">
-				どれが合うか迷うときは、<a href="/posts/outsourcing-maintenance">初期整備・代行・保守の違い</a>を先に読むと整理しやすくなります。
-			</p>
-		</div>
+	<section class="band pg-section" aria-labelledby="svc-when">
+		<div class="frame"><div class="pg-narrow">
+			<h2 id="svc-when" class="pg-h2">こんなときにご相談ください</h2>
+			<ul class="svc-when">
+				{
+					situations.map((s) => (
+						<li>
+							<span class="svc-when__text">{s.text}</span>
+							<a class="svc-when__to" href={`#svc-${s.no}`}>
+								{s.no} {s.to}
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</div></div>
 	</section>
 
-	<section class="band section" aria-labelledby="svc-contact-title">
-		<div class="frame svc-contact" data-placement="services">
-			<div class="svc-contact__intro">
-				<p class="eyebrow">3つの支援に共通</p>
-				<h2 id="svc-contact-title" class="svc-contact__title">まずは、フォームから相談する</h2>
-				<p class="svc-contact__text">どの支援が合うか分からない段階でも相談できます。薬局の状況を伺い、必要な範囲から一緒に整理します。</p>
+	<section class="band pg-section" aria-labelledby="svc-list">
+		<div class="frame"><div class="pg-narrow">
+			<h2 id="svc-list" class="pg-h2">3つの支援</h2>
+			<ol class="svc-list">
+				{
+					services.map((s) => (
+						<li class="svc-item" id={`svc-${s.no}`}>
+							<p class="svc-item__no">{s.no}</p>
+							<div>
+								<h3 class="svc-item__name">{s.name}</h3>
+								<dl class="svc-item__dl">
+									<dt>対象</dt>
+									<dd>{s.target}</dd>
+									<dt>主な作業</dt>
+									<dd>
+										<ul>
+											{s.items.map((i) => (
+												<li>{i}</li>
+											))}
+										</ul>
+									</dd>
+									<dt>成果物・確認事項</dt>
+									<dd>{s.check}</dd>
+								</dl>
+							</div>
+						</li>
+					))
+				}
+			</ol>
+			<p class="svc-note">
+				自分で続けるか任せるか迷うときは、<a class="pg-link" href="/posts/outsourcing-maintenance">初期整備・代行・保守の違い</a>を先に読むと整理しやすくなります。
+			</p>
+		</div></div>
+	</section>
 
-				<div class="svc-person">
-					<p class="svc-person__label">担当</p>
-					<p class="svc-person__name">{OPERATOR.name}</p>
-					<p class="svc-person__role">{OPERATOR.role}</p>
-					<a class="svc-person__link" href="/pages/about">運営者情報・編集方針 →</a>
-				</div>
+	<section class="band pg-section" aria-labelledby="svc-cost">
+		<div class="frame"><div class="pg-narrow">
+			<h2 id="svc-cost" class="pg-h2">費用・契約について</h2>
+			<p class="pg-text">
+				料金と契約条件は現在設計中です。必要な範囲を確認したうえで、作業内容・費用・契約条件を依頼前にご案内します。条件を確認してから、依頼するかを決めていただけます。
+			</p>
+		</div></div>
+	</section>
+
+	<section class="band pg-section" aria-labelledby="svc-operator">
+		<div class="frame"><div class="pg-narrow">
+			<h2 id="svc-operator" class="pg-h2">運営者について</h2>
+			<div class="svc-person">
+				<p class="svc-person__name">{OPERATOR.name}</p>
+				<p class="svc-person__role">{OPERATOR.role}</p>
+				<p class="svc-person__text">ご相談は運営者本人が確認します。サイトに登場する薬局長と青葉は、説明のための架空のキャラクターです。</p>
+				<a class="pg-link" href="/pages/about">運営者・編集方針 <span aria-hidden="true">→</span></a>
 			</div>
+		</div></div>
+	</section>
 
-			<div class="svc-contact__body">
-				<h3 class="svc-flow__title">相談後の流れ</h3>
-				<ol class="svc-flow">
-					{steps.map((step, i) => (
-						<li class="svc-flow__step">
+	<section class="band pg-section" aria-labelledby="svc-flow">
+		<div class="frame"><div class="pg-narrow">
+			<h2 id="svc-flow" class="pg-h2">相談から依頼までの流れ</h2>
+			<ol class="svc-flow">
+				{
+					steps.map((step, i) => (
+						<li>
 							<span class="svc-flow__no" aria-hidden="true">{i + 1}</span>
 							<div>
 								<p class="svc-flow__name">{step.title}</p>
 								<p class="svc-flow__text">{step.text}</p>
 							</div>
 						</li>
-					))}
-				</ol>
-
-				<div class="svc-contact__card">
-					<a class="btn svc-contact__form" href="/contact?type=consultation&from=services">相談フォームへ進む</a>
-					<p class="svc-contact__alt">サイト内のフォームから、非公開で送れます。メールでも受け付けています。</p>
-					<ContactActions showPerson={false} secondary />
-				</div>
-				<p class="svc-contact__more">
-					相談前に気をつけること（患者さんの情報は送らない、など）は<a href="/contact">お問い合わせページ</a>と<a href="/privacy/">プライバシーポリシー</a>にまとめています。
-				</p>
-			</div>
-		</div>
+					))
+				}
+			</ol>
+		</div></div>
 	</section>
 
-	<section class="band section" aria-labelledby="svc-case-title">
-		<div class="frame"><div class="svc-case">
-			<h2 id="svc-case-title" class="svc-case__title">事例について</h2>
-			<p>小川薬局の実践計画は、改善前後の成果を検証するためのものです。実績数値が確認できるまでは成功事例と表記しません。</p>
-			{ogawa && (
-				<p><a href="/posts/ogawa-practice">小川薬局で検証すること →</a></p>
-			)}
+	<section class="band pg-section" aria-labelledby="svc-faq">
+		<div class="frame"><div class="pg-narrow">
+			<h2 id="svc-faq" class="pg-h2">よくある質問</h2>
+			<dl class="svc-faq">
+				{
+					faqs.map((f) => (
+						<div>
+							<dt>{f.q}</dt>
+							<dd>{f.a}</dd>
+						</div>
+					))
+				}
+			</dl>
+			{
+				ogawa && (
+					<p class="svc-note">
+						小川薬局の実践計画は、改善前後を検証するためのものです。実績が確認できるまでは成功事例として扱いません。
+						<a class="pg-link" href="/posts/ogawa-practice">小川薬局で検証すること →</a>
+					</p>
+				)
+			}
+		</div></div>
+	</section>
+
+	<section class="band pg-section svc-cta" aria-labelledby="svc-cta" data-placement="services">
+		<div class="frame"><div class="pg-narrow">
+			<h2 id="svc-cta" class="pg-h2">自分の薬局について相談する</h2>
+			<p class="pg-text">サイト内のフォームから、非公開で送れます。患者さんの情報は書かないでください。</p>
+			<div class="svc-cta__actions">
+				<a class="pg-btn" href={CONSULT_HREF}>自分の薬局について相談する <span aria-hidden="true">→</span></a>
+				<a class="pg-link" href="/posts/first-checklist">まずは自分で点検する（10項目チェック） <span aria-hidden="true">→</span></a>
+			</div>
 		</div></div>
 	</section>
 </Base>
 
 <style>
-	.svc-title {
-		font-size: clamp(2rem, 1.4rem + 3vw, 3.5rem);
-		line-height: 1.2;
-		word-break: keep-all;
+	/* こんなとき */
+	.svc-when {
+		list-style: none;
+		border-top: 1px solid var(--color-border);
 	}
-	.svc-lead {
-		margin-top: 1.25rem;
+	.svc-when li {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: 0.25rem 1.5rem;
+		padding-block: 0.85rem;
+		border-bottom: 1px solid var(--color-border);
+	}
+	.svc-when__text {
+		font-weight: 600;
+		line-height: 1.7;
+	}
+	.svc-when__to {
+		font-size: 0.875rem;
+		font-weight: 700;
+		color: var(--color-brand);
+		text-decoration: none;
+		white-space: nowrap;
+	}
+	.svc-when__to::after {
+		content: " ↓";
 	}
 
 	/* 3つの支援 */
-	.svc-grid {
+	.svc-list {
 		list-style: none;
+		border-top: 1px solid var(--color-border);
+	}
+	.svc-item {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-		gap: clamp(1rem, 0.75rem + 1vw, 1.5rem);
+		grid-template-columns: 3.5rem minmax(0, 1fr);
+		gap: 1rem;
+		padding-block: 1.25rem;
+		border-bottom: 1px solid var(--color-border);
+		scroll-margin-top: calc(var(--header-height, 4rem) + 1rem);
 	}
-	.svc-card {
-		display: flex;
-		flex-direction: column;
-		padding: clamp(1.25rem, 1rem + 1vw, 1.75rem);
-		border-radius: var(--radius-xl);
-		background: var(--color-surface);
-		box-shadow: var(--shadow-card);
-		border-top: 3px solid var(--color-brand);
-	}
-	.svc-card__no {
-		font-family: var(--font-mono);
-		font-size: var(--font-size-sm);
+	.svc-item__no {
+		font-size: 1.25rem;
+		font-weight: 800;
 		color: var(--color-brand);
-		letter-spacing: 0.05em;
-	}
-	.svc-card__name {
-		margin-top: 0.25rem;
-		font-size: var(--font-size-xl);
 		line-height: 1.4;
 	}
-	.svc-card__lead {
-		margin-top: 0.75rem;
-		line-height: 1.8;
-		color: var(--color-text);
+	.svc-item__name {
+		font-size: 1.1875rem;
 	}
-	.svc-card__label {
-		margin-top: 1.25rem;
-		font-size: var(--font-size-sm);
-		font-weight: 600;
-		color: var(--color-muted);
-	}
-	.svc-card__items {
-		margin-top: 0.5rem;
-		padding-left: 1.2rem;
-		list-style: disc;
+	.svc-item__dl {
+		display: grid;
+		grid-template-columns: 8.5rem minmax(0, 1fr);
+		gap: 0.5rem 1rem;
+		margin-top: 0.6rem;
+		font-size: 0.9375rem;
 		line-height: 1.75;
+	}
+	.svc-item__dl dt {
+		font-size: 0.8125rem;
+		font-weight: 700;
 		color: var(--color-text-secondary);
-		margin-bottom: 1.25rem;
+		padding-top: 0.1rem;
 	}
-	.svc-card__items li + li {
-		margin-top: 0.25rem;
+	.svc-item__dl ul {
+		padding-left: 1.1rem;
+		list-style: disc;
 	}
-	.svc-card__note {
-		margin-top: auto;
-		padding-top: 1rem;
-		border-top: 1px solid var(--color-border);
-		font-size: var(--font-size-sm);
-		line-height: 1.7;
-		color: var(--color-text-secondary);
-	}
-	.svc-compare {
-		margin-top: 1.5rem;
+	.svc-note {
+		margin-top: 1rem;
+		font-size: 0.9375rem;
 		line-height: 1.8;
 		color: var(--color-text-secondary);
 	}
 
-	/* 共通の相談エリア */
-	.svc-contact {
-		display: grid;
-		gap: clamp(2rem, 1.5rem + 2vw, 3rem);
-	}
-	.svc-contact__title {
-		margin-top: 0.5rem;
-		font-size: clamp(1.5rem, 1.25rem + 1vw, 2rem);
-		line-height: 1.35;
-	}
-	.svc-contact__text {
-		margin-top: 0.75rem;
-		line-height: 1.85;
-		color: var(--color-text-secondary);
-	}
+	/* 運営者 */
 	.svc-person {
-		margin-top: 1.5rem;
 		padding: 1rem 1.25rem;
+		border: 1px solid var(--color-border);
 		border-left: 3px solid var(--color-brand);
-		border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+		border-radius: 3px;
 		background: var(--color-surface);
-	}
-	.svc-person__label {
-		font-size: var(--font-size-sm);
-		color: var(--color-muted);
+		line-height: 1.8;
 	}
 	.svc-person__name {
-		margin-top: 0.25rem;
-		font-size: var(--font-size-lg);
+		font-size: 1.125rem;
 		font-weight: 700;
 	}
 	.svc-person__role {
 		color: var(--color-text-secondary);
 	}
-	.svc-person__link {
-		display: inline-flex;
-		align-items: center;
-		min-height: 2.75rem;
-		font-size: var(--font-size-sm);
-		color: var(--color-brand);
+	.svc-person__text {
+		margin-block: 0.4rem;
+		font-size: 0.9375rem;
 	}
-	.svc-flow__title {
-		font-size: var(--font-size-lg);
-	}
+
+	/* 流れ */
 	.svc-flow {
 		list-style: none;
-		margin-top: 1rem;
-		display: grid;
-		gap: 0.75rem;
+		border-top: 1px solid var(--color-border);
 	}
-	.svc-flow__step {
+	.svc-flow li {
 		display: grid;
 		grid-template-columns: 2rem minmax(0, 1fr);
 		gap: 0.75rem;
-		align-items: start;
+		padding-block: 0.8rem;
+		border-bottom: 1px solid var(--color-border);
 	}
 	.svc-flow__no {
 		display: grid;
 		place-items: center;
-		width: 2rem;
-		height: 2rem;
-		border-radius: var(--radius-full);
-		background: var(--color-brand);
-		color: var(--color-on-brand);
-		font-size: var(--font-size-sm);
-		font-weight: 600;
+		width: 1.75rem;
+		height: 1.75rem;
+		border: 1px solid var(--color-brand);
+		border-radius: 3px;
+		color: var(--color-brand);
+		font-size: 0.8125rem;
+		font-weight: 700;
 	}
 	.svc-flow__name {
-		font-weight: 600;
-		line-height: 2rem;
+		font-weight: 700;
+		line-height: 1.75rem;
 	}
 	.svc-flow__text {
+		font-size: 0.9375rem;
 		line-height: 1.75;
 		color: var(--color-text-secondary);
 	}
-	.svc-contact__card {
-		margin-top: 1.75rem;
-		padding: clamp(1.25rem, 1rem + 2vw, 2rem);
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius-xl);
-		background: var(--color-surface);
+
+	/* よくある質問 */
+	.svc-faq {
+		border-top: 1px solid var(--color-border);
 	}
-	.svc-contact__form {
-		min-height: 3rem;
-		padding-inline: 1.75rem;
-		font-size: 1.0625rem;
-	}
-	.svc-contact__alt {
-		margin: .75rem 0 1.25rem;
-		padding-bottom: 1.25rem;
+	.svc-faq > div {
+		padding-block: 0.9rem;
 		border-bottom: 1px solid var(--color-border);
-		color: var(--color-text-secondary);
-		line-height: 1.8;
 	}
-	.svc-contact__more {
-		margin-top: 1rem;
-		font-size: var(--font-size-sm);
-		line-height: 1.8;
-		color: var(--color-text-secondary);
+	.svc-faq dt {
+		font-weight: 700;
+		line-height: 1.7;
 	}
-	@media (min-width: 960px) {
-		.svc-contact {
-			grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-			align-items: start;
-		}
-		.svc-contact__intro {
-			position: sticky;
-			top: calc(var(--header-height, 64px) + 2rem);
-		}
+	.svc-faq dt::before {
+		content: "Q. ";
+		color: var(--color-brand);
+	}
+	.svc-faq dd {
+		margin-top: 0.25rem;
+		font-size: 0.9375rem;
+		line-height: 1.85;
+		color: var(--color-text-secondary);
 	}
 
-	/* 事例 */
-	.svc-case {
-		max-width: 46rem;
-		line-height: 1.85;
+	/* CTA */
+	.svc-cta {
+		background: var(--color-pale);
 	}
-	.svc-case__title {
-		margin-bottom: 0.5rem;
-		font-size: var(--font-size-xl);
+	.svc-cta__actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 1rem 1.5rem;
+		margin-top: 1rem;
 	}
-	.svc-case p + p {
-		margin-top: 0.5rem;
+
+	@media (max-width: 700px) {
+		.svc-item {
+			grid-template-columns: 1fr;
+			gap: 0.1rem;
+		}
+		.svc-item__dl {
+			grid-template-columns: 1fr;
+			gap: 0.1rem;
+		}
+		.svc-item__dl dd + dt {
+			margin-top: 0.5rem;
+		}
+		.pg-btn {
+			white-space: normal;
+			width: 100%;
+		}
 	}
 </style>

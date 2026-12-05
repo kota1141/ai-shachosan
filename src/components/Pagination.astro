@@ -11,7 +11,7 @@ const { basePath, cursor, nextCursor } = Astro.props;
 
 {
 	(cursor || nextCursor) && (
-		<nav class="pagination" aria-label="Pagination">
+		<nav class="pagination" aria-label="ページ送り">
 			{cursor && (
 				<a href={basePath} class="btn btn--ghost">
 					<svg

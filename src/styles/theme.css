@@ -35,3 +35,30 @@
 .prose p { margin-block:1.15em; }
 .prose h2 { line-height:1.5; margin-top:2.5em; }
 .prose a { text-decoration:underline; text-underline-offset:3px; }
+
+/*
+ * 下層ページの共通部品（トップの確定デザインの文字組み・罫線・余白を継承）。
+ * 導入は控えめな大きさにし、タイトル・リード・本文の左端をそろえる。
+ */
+.pg-intro { background: var(--color-hero); }
+.pg-intro__inner { max-width: 52rem; margin-inline: auto; padding-block: 2.25rem 1.75rem; }
+.pg-intro__inner--wide { max-width: none; }
+.pg-intro__eyebrow { margin-bottom: .6rem; font-size: .8125rem; font-weight: 700; color: var(--color-brand); }
+.pg-intro__title { font-size: clamp(1.75rem, 1.3rem + 2vw, 2.5rem); line-height: 1.3; letter-spacing: -0.04em; font-weight: 800; word-break: keep-all; overflow-wrap: anywhere; }
+.pg-intro__lead { max-width: 46rem; margin-top: .75rem; font-size: 1rem; line-height: 1.85; color: var(--color-text-secondary); }
+.pg-intro__aside { margin-top: .9rem; font-size: .875rem; color: var(--color-text-secondary); }
+.pg-intro__aside a, .pg-link { font-weight: 700; color: var(--color-brand); text-decoration: none; }
+.pg-intro__aside a:hover, .pg-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.pg-section { padding-block: 1.75rem 2rem; }
+.pg-narrow { max-width: 52rem; margin-inline: auto; }
+.pg-h2 { margin-bottom: .75rem; font-size: 1.375rem; line-height: 1.5; letter-spacing: -0.03em; }
+.pg-text { line-height: 1.9; color: var(--color-text); }
+.pg-btn { display: inline-flex; align-items: center; justify-content: center; gap: .75rem; min-height: 46px; padding: 10px 20px; border-radius: 3px; background: var(--color-brand); color: var(--color-on-brand); font-size: .875rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.pg-btn:hover { background: var(--color-brand-hover); color: var(--color-on-brand); }
+@media (max-width: 700px) {
+	.pg-intro__inner { padding-block: 1.5rem 1.25rem; }
+	.pg-intro__title { font-size: clamp(1.5rem, 1.1rem + 2.2vw, 1.75rem); }
+	.pg-intro__lead { font-size: .9375rem; }
+	.pg-section { padding-block: 1.25rem 1.5rem; }
+	.pg-h2 { font-size: 1.1875rem; }
+}
